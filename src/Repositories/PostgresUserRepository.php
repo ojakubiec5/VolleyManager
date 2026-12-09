@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repositories;
+
+use App\Domain\Model\User;
+use PDO;
+
+class PostgresUserRepository implements UserRepositoryInterface
+{
+    public function __construct(
+        private readonly PDO $pdo
+    ) {}
+
+    public function findByEmail(string $email): ?User
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT id, email, password_hash, role, avatar_path FROM users WHERE email = :email'
+        );
+        $stmt->execute(['email' => $email]);
+        $row = $stmt->fetch();
+
+        if ($row === false) {
+            return null;
+        }
+
+        return new User(
+            id: (int) $row['id'],
+            email: (string) $row['email'],
+            passwordHash: (string) $row['password_hash'],
+            role: (string) $row['role'],
+            avatarPath: $row['avatar_path'] !== null ? (string) $row['avatar_path'] : null
+        );
+    }
+
+    public function create(string $email, string $passwordHash, string $role = 'USER'): User
+    {
+        $stmt = $this->pdo->prepare(
+            'INSERT INTO users (email, password_hash, role) VALUES (:email, :password_hash, :role) RETURNING id'
+        );
+        $stmt->execute([
+            'email' => $email,
+            'password_hash' => $passwordHash,
+            'role' => $role,
+        ]);
+        $id = (int) $stmt->fetchColumn();
+
+        return new User($id, $email, $passwordHash, $role);
+    }
+}
