@@ -30,6 +30,15 @@ class Response
         );
     }
 
+    public static function redirect(string $url, int $statusCode = 302): self
+    {
+        return new self(
+            content: '',
+            statusCode: $statusCode,
+            headers: ['Location' => $url]
+        );
+    }
+
     public function send(): void
     {
         http_response_code($this->statusCode);
