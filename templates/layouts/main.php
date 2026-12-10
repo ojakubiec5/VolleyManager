@@ -1,7 +1,11 @@
 <?php
+use App\Security\CsrfGuard;
+use App\Security\SessionManager;
+
 /** @var string $title */
 /** @var string $content */
 $pageTitle = htmlspecialchars($title ?? 'VolleyManager', ENT_QUOTES, 'UTF-8');
+$currentUser = SessionManager::getUser();
 ?>
 <!DOCTYPE html>
 <html lang="pl">
@@ -26,7 +30,22 @@ $pageTitle = htmlspecialchars($title ?? 'VolleyManager', ENT_QUOTES, 'UTF-8');
             <nav aria-label="Główna nawigacja">
                 <ul class="nav-links">
                     <li><a href="/">Tabela PlusLigi</a></li>
-                    <li><a href="/login">Logowanie</a></li>
+                    <?php if ($currentUser !== null): ?>
+                        <?php if ($currentUser['role'] === 'ADMIN'): ?>
+                            <li><a href="/admin">Panel Admina</a></li>
+                        <?php endif; ?>
+                        <li>
+                            <form method="POST" action="/logout" class="inline-form">
+                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(CsrfGuard::generateToken(), ENT_QUOTES, 'UTF-8') ?>">
+                                <button type="submit" class="btn-link">
+                                    Wyloguj (<?= htmlspecialchars($currentUser['email'], ENT_QUOTES, 'UTF-8') ?>)
+                                </button>
+                            </form>
+                        </li>
+                    <?php else: ?>
+                        <li><a href="/login">Logowanie</a></li>
+                        <li><a href="/register">Rejestracja</a></li>
+                    <?php endif; ?>
                 </ul>
             </nav>
             <button id="theme-toggle" class="btn-theme" type="button" aria-label="Przełącz motyw jasny lub ciemny">
