@@ -4,20 +4,30 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../vendor/autoload.php';
 
+use App\Controllers\AuthController;
 use App\Database\DatabaseConnection;
+use App\Domain\Service\AuthService;
 use App\Repositories\PostgresClubRepository;
+use App\Repositories\PostgresUserRepository;
 use App\Routing\Request;
 use App\Routing\Response;
 use App\Routing\Router;
+use App\Security\SessionManager;
 use App\View\ViewRenderer;
+
+SessionManager::start();
 
 $pdo = DatabaseConnection::getConnection();
 $clubRepository = new PostgresClubRepository($pdo);
+$userRepository = new PostgresUserRepository($pdo);
 $view = new ViewRenderer(__DIR__ . '/../templates');
+
+$authService = new AuthService($userRepository);
+$authController = new AuthController($authService, $view);
 
 $router = new Router();
 
-// 1. Trasa statyczna - tabela ligowa z bazy PostgreSQL
+// Trasa główna
 $router->addRoute('GET', '/', function(Request $request) use ($clubRepository, $view): Response {
     $clubs = $clubRepository->findAllOrderByPoints();
     $html = $view->render('home/index', [
@@ -28,7 +38,7 @@ $router->addRoute('GET', '/', function(Request $request) use ($clubRepository, $
     return Response::html($html);
 });
 
-// 2. Trasa z parametrem ścieżki, walidacją regex i obsługą 404 z bazy
+// Szczegóły klubu (regex + path param + query param)
 $router->addRoute('GET', '/clubs/{id:\d+}', function(Request $request, array $params) use ($clubRepository): Response {
     $clubId = (int) $params['id'];
     $club = $clubRepository->findById($clubId);
@@ -41,6 +51,25 @@ $router->addRoute('GET', '/clubs/{id:\d+}', function(Request $request, array $pa
         'club' => $club,
         'season' => $request->getQueryParam('season', '2026/2027')
     ]);
+});
+
+// Autoryzacja
+$router->addRoute('GET', '/login', fn(Request $r) => $authController->showLoginForm($r));
+$router->addRoute('POST', '/login', fn(Request $r) => $authController->login($r));
+$router->addRoute('GET', '/register', fn(Request $r) => $authController->showRegisterForm($r));
+$router->addRoute('POST', '/register', fn(Request $r) => $authController->register($r));
+$router->addRoute('POST', '/logout', fn(Request $r) => $authController->logout($r));
+
+// Chroniona trasa tylko dla roli ADMIN
+$router->addRoute('GET', '/admin', function(Request $request): Response {
+    if (!SessionManager::isLoggedIn()) {
+        return Response::json(['error' => 'Unauthorized: Wymagane logowanie'], 401);
+    }
+    if (!SessionManager::isAdmin()) {
+        return Response::json(['error' => 'Forbidden: Brak uprawnień administratora'], 403);
+    }
+
+    return Response::html('<h1>Panel Administratora</h1><p>Dostęp zweryfikowany dla roli ADMIN.</p>');
 });
 
 $request = Request::createFromGlobals();
