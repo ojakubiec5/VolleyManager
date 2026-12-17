@@ -66,5 +66,6 @@ $currentUser = SessionManager::getUser();
     </footer>
 
     <script src="/js/main.js" defer></script>
+    <script src="/js/matches.js" defer></script>
 </body>
 </html>
