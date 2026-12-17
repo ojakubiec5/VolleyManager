@@ -30,6 +30,7 @@ $currentUser = SessionManager::getUser();
             <nav aria-label="Główna nawigacja">
                 <ul class="nav-links">
                     <li><a href="/">Tabela PlusLigi</a></li>
+                    <li><a href="/matches">Mecze</a></li>
                     <?php if ($currentUser !== null): ?>
                         <?php if ($currentUser['role'] === 'ADMIN'): ?>
                             <li><a href="/admin">Panel Admina</a></li>
