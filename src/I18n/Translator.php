@@ -35,7 +35,8 @@ class Translator
         $locale = self::getLocale();
         if (self::$loadedLang !== $locale) {
             $file = __DIR__ . '/../../lang/' . $locale . '.php';
-            self::$messages = file_exists($file) ? require $file : [];
+            $loaded = file_exists($file) ? require $file : [];
+            self::$messages = is_array($loaded) ? $loaded : [];
             self::$loadedLang = $locale;
         }
 
