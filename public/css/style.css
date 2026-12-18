@@ -316,3 +316,24 @@ body {
     border-bottom: 1px dashed var(--border-color);
     font-size: 0.92rem;
 }
+
+.navbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.btn-lang {
+    color: var(--text-on-dark);
+    border: 1px solid var(--border-color);
+    padding: 0.35rem 0.6rem;
+    border-radius: 6px;
+    text-decoration: none;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.btn-lang:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
