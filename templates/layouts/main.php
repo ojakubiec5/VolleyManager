@@ -1,4 +1,5 @@
 <?php
+use App\I18n\Translator;
 use App\Security\CsrfGuard;
 use App\Security\SessionManager;
 
@@ -6,9 +7,10 @@ use App\Security\SessionManager;
 /** @var string $content */
 $pageTitle = htmlspecialchars($title ?? 'VolleyManager', ENT_QUOTES, 'UTF-8');
 $currentUser = SessionManager::getUser();
+$currentLang = Translator::getLocale();
 ?>
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="<?= $currentLang ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -29,29 +31,33 @@ $currentUser = SessionManager::getUser();
             <a href="/" class="brand">🏐 VolleyManager</a>
             <nav aria-label="Główna nawigacja">
                 <ul class="nav-links">
-                    <li><a href="/">Tabela PlusLigi</a></li>
-                    <li><a href="/matches">Mecze</a></li>
+                    <li><a href="/"><?= htmlspecialchars(Translator::trans('nav.standings'), ENT_QUOTES, 'UTF-8') ?></a></li>
+                    <li><a href="/matches"><?= htmlspecialchars(Translator::trans('nav.matches'), ENT_QUOTES, 'UTF-8') ?></a></li>
                     <?php if ($currentUser !== null): ?>
                         <?php if ($currentUser['role'] === 'ADMIN'): ?>
-                            <li><a href="/admin">Panel Admina</a></li>
+                            <li><a href="/admin"><?= htmlspecialchars(Translator::trans('nav.admin'), ENT_QUOTES, 'UTF-8') ?></a></li>
                         <?php endif; ?>
                         <li>
                             <form method="POST" action="/logout" class="inline-form">
                                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(CsrfGuard::generateToken(), ENT_QUOTES, 'UTF-8') ?>">
                                 <button type="submit" class="btn-link">
-                                    Wyloguj (<?= htmlspecialchars($currentUser['email'], ENT_QUOTES, 'UTF-8') ?>)
+                                    <?= htmlspecialchars(Translator::trans('nav.logout'), ENT_QUOTES, 'UTF-8') ?> (<?= htmlspecialchars($currentUser['email'], ENT_QUOTES, 'UTF-8') ?>)
                                 </button>
                             </form>
                         </li>
                     <?php else: ?>
-                        <li><a href="/login">Logowanie</a></li>
-                        <li><a href="/register">Rejestracja</a></li>
+                        <li><a href="/login"><?= htmlspecialchars(Translator::trans('nav.login'), ENT_QUOTES, 'UTF-8') ?></a></li>
+                        <li><a href="/register"><?= htmlspecialchars(Translator::trans('nav.register'), ENT_QUOTES, 'UTF-8') ?></a></li>
                     <?php endif; ?>
                 </ul>
             </nav>
-            <button id="theme-toggle" class="btn-theme" type="button" aria-label="Przełącz motyw jasny lub ciemny">
-                🌓 Motyw
-            </button>
+            <div class="navbar-actions">
+                <a href="/lang/pl" class="btn-lang" aria-label="Język polski">PL</a>
+                <a href="/lang/en" class="btn-lang" aria-label="English language">EN</a>
+                <button id="theme-toggle" class="btn-theme" type="button" aria-label="Przełącz motyw jasny lub ciemny">
+                    🌓 <?= htmlspecialchars(Translator::trans('nav.theme'), ENT_QUOTES, 'UTF-8') ?>
+                </button>
+            </div>
         </div>
     </header>
 
