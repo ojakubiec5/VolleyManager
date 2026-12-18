@@ -9,6 +9,7 @@ use App\Controllers\MatchController;
 use App\Database\DatabaseConnection;
 use App\Domain\Service\AuthService;
 use App\Domain\Service\MatchEngineService;
+use App\I18n\Translator;
 use App\Repositories\PostgresClubRepository;
 use App\Repositories\PostgresMatchRepository;
 use App\Repositories\PostgresPlayerRepository;
@@ -35,6 +36,13 @@ $matchEngine = new MatchEngineService();
 $matchController = new MatchController($matchRepository, $playerRepository, $matchEngine, $view);
 
 $router = new Router();
+
+// Zmiana języka (PL / EN)
+$router->addRoute('GET', '/lang/{code:pl|en}', function(Request $request, array $params): Response {
+    Translator::setLocale((string) $params['code']);
+    $referer = $_SERVER['HTTP_REFERER'] ?? '/';
+    return Response::redirect($referer);
+});
 
 // Trasa główna
 $router->addRoute('GET', '/', function(Request $request) use ($clubRepository, $view): Response {
