@@ -7,6 +7,7 @@ namespace App\Domain\Service;
 use App\Domain\Model\MatchEvent;
 use App\Domain\Model\MatchResult;
 use App\Domain\Model\Player;
+use App\Domain\Model\Position;
 use InvalidArgumentException;
 
 class MatchEngineService
@@ -40,7 +41,7 @@ class MatchEngineService
 
                 if ($homeWinsRally) {
                     $homePoints++;
-                    $scorer = $homeRoster[array_rand($homeRoster)];
+                    $scorer = $this->pickRandomScorer($homeRoster);
                     $desc = sprintf(
                         '[%s] %s kończy akcję mocnym atakiem! (%d:%d)',
                         $homeTeamName,
@@ -50,7 +51,7 @@ class MatchEngineService
                     );
                 } else {
                     $awayPoints++;
-                    $scorer = $awayRoster[array_rand($awayRoster)];
+                    $scorer = $this->pickRandomScorer($awayRoster);
                     $desc = sprintf(
                         '[%s] %s punktuje blokiem lub z kontry! (%d:%d)',
                         $awayTeamName,
@@ -73,6 +74,22 @@ class MatchEngineService
         }
 
         return new MatchResult($homeSets, $awaySets, $events);
+    }
+
+    /**
+     * Wybiera zdobywcę punktu z wykluczeniem pozycji Libero (zgodnie z przepisami FIVB).
+     * @param Player[] $roster
+     */
+    private function pickRandomScorer(array $roster): Player
+    {
+        $eligible = array_values(array_filter(
+            $roster,
+            static fn(Player $player): bool => $player->getPosition() !== Position::LIBERO
+        ));
+
+        $pool = !empty($eligible) ? $eligible : $roster;
+
+        return $pool[array_rand($pool)];
     }
 
     private function isSetFinished(int $homePoints, int $awayPoints, int $target): bool
