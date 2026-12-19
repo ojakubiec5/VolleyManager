@@ -39,4 +39,25 @@ class MatchEngineServiceTest extends TestCase
         $engine = new MatchEngineService();
         $engine->simulateMatch('Warszawa', [], 'Zawiercie', []);
     }
+        public function testLiberoNeverScoresInMatchEvents(): void
+    {
+        $engine = new MatchEngineService();
+        $homeRoster = [
+            new Player(1, 1, 'Bartłomiej', 'Bołądź', Position::OPPOSITE, 88, 80, 85, 55, 35000),
+            new Player(2, 1, 'Damian', 'Wojtaszek', Position::LIBERO, 40, 45, 50, 92, 28000),
+        ];
+        $awayRoster = [
+            new Player(3, 2, 'Karol', 'Butryn', Position::OPPOSITE, 89, 79, 88, 52, 36000),
+            new Player(4, 2, 'Luke', 'Perry', Position::LIBERO, 42, 44, 52, 90, 27000),
+        ];
+
+        $result = $engine->simulateMatch('Warszawa', $homeRoster, 'Zawiercie', $awayRoster);
+
+        foreach ($result->getEvents() as $event) {
+            $desc = $event->toArray()['description'];
+            $this->assertStringNotContainsString('Wojtaszek', $desc);
+            $this->assertStringNotContainsString('Perry', $desc);
+        }
+    }
+
 }
