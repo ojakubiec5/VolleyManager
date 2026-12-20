@@ -6,6 +6,7 @@ require_once __DIR__ . '/../vendor/autoload.php';
 
 use App\Controllers\AuthController;
 use App\Controllers\MatchController;
+use App\Controllers\ProfileController;
 use App\Database\DatabaseConnection;
 use App\Domain\Service\AuthService;
 use App\Domain\Service\MatchEngineService;
@@ -17,6 +18,7 @@ use App\Repositories\PostgresUserRepository;
 use App\Routing\Request;
 use App\Routing\Response;
 use App\Routing\Router;
+use App\Security\FileUploadService;
 use App\Security\SessionManager;
 use App\View\ViewRenderer;
 
@@ -34,6 +36,9 @@ $authController = new AuthController($authService, $view);
 
 $matchEngine = new MatchEngineService();
 $matchController = new MatchController($matchRepository, $playerRepository, $matchEngine, $view);
+
+$uploadService = new FileUploadService(__DIR__ . '/uploads');
+$profileController = new ProfileController($userRepository, $uploadService, $view);
 
 $router = new Router();
 
@@ -81,6 +86,10 @@ $router->addRoute('POST', '/logout', fn(Request $r) => $authController->logout($
 $router->addRoute('GET', '/matches', fn(Request $r) => $matchController->index($r));
 $router->addRoute('GET', '/api/matches/{id:\d+}', fn(Request $r, array $p) => $matchController->showApi($r, $p));
 $router->addRoute('POST', '/api/matches/{id:\d+}/simulate', fn(Request $r, array $p) => $matchController->simulateApi($r, $p));
+
+// Profil użytkownika i bezpieczny upload awatara
+$router->addRoute('GET', '/profile', fn(Request $r) => $profileController->show($r));
+$router->addRoute('POST', '/profile/avatar', fn(Request $r) => $profileController->uploadAvatar($r));
 
 // Chroniona trasa tylko dla roli ADMIN
 $router->addRoute('GET', '/admin', function(Request $request): Response {

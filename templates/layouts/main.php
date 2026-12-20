@@ -34,6 +34,7 @@ $currentLang = Translator::getLocale();
                     <li><a href="/"><?= htmlspecialchars(Translator::trans('nav.standings'), ENT_QUOTES, 'UTF-8') ?></a></li>
                     <li><a href="/matches"><?= htmlspecialchars(Translator::trans('nav.matches'), ENT_QUOTES, 'UTF-8') ?></a></li>
                     <?php if ($currentUser !== null): ?>
+                        <li><a href="/profile">Profil</a></li>
                         <?php if ($currentUser['role'] === 'ADMIN'): ?>
                             <li><a href="/admin"><?= htmlspecialchars(Translator::trans('nav.admin'), ENT_QUOTES, 'UTF-8') ?></a></li>
                         <?php endif; ?>
