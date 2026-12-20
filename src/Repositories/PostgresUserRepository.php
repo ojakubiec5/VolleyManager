@@ -48,4 +48,14 @@ class PostgresUserRepository implements UserRepositoryInterface
 
         return new User($id, $email, $passwordHash, $role);
     }
+
+        public function updateAvatarPath(int $userId, string $avatarPath): void
+    {
+        $stmt = $this->pdo->prepare('UPDATE users SET avatar_path = :avatar_path WHERE id = :id');
+        $stmt->execute([
+            'avatar_path' => $avatarPath,
+            'id' => $userId,
+        ]);
+    }
+
 }
