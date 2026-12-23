@@ -306,6 +306,28 @@ body {
     color: #090e1a;
 }
 
+.badge-status-played {
+    display: inline-block;
+    padding: 0.2rem 0.55rem;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    background-color: rgba(16, 185, 129, 0.15);
+    color: var(--green);
+    border: 1px solid var(--green);
+}
+
+.badge-status-pending {
+    display: inline-block;
+    padding: 0.2rem 0.55rem;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    background-color: rgba(245, 158, 11, 0.15);
+    color: var(--accent);
+    border: 1px solid var(--accent);
+}
+
 /* Buttons & Forms */
 .auth-card {
     max-width: 440px;
@@ -361,8 +383,8 @@ body {
 }
 
 .btn-sm {
-    padding: 0.5rem 0.9rem;
-    font-size: 0.88rem;
+    padding: 0.45rem 0.85rem;
+    font-size: 0.85rem;
     min-height: 36px;
 }
 
@@ -443,11 +465,44 @@ body {
     margin-top: 1.5rem;
 }
 
+.scoreboard-header {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 1rem;
+    background-color: var(--bg-surface-alt);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.25rem;
+    text-align: center;
+}
+
+.scoreboard-team {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+.scoreboard-label {
+    display: block;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    font-weight: 700;
+}
+
 .live-scoreboard {
-    font-size: 2.2rem;
+    font-size: 2.3rem;
     font-weight: 800;
     color: var(--accent);
-    margin: 0.5rem 0;
+    line-height: 1.2;
+}
+
+.live-log-title {
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
 }
 
 .event-log {
@@ -455,14 +510,17 @@ body {
     max-height: 360px;
     overflow-y: auto;
     border-top: 1px solid var(--border-color);
-    margin-top: 1rem;
     padding-top: 0.5rem;
 }
 
 .event-log li {
-    padding: 0.5rem 0;
+    padding: 0.55rem 0.4rem;
     border-bottom: 1px dashed var(--border-color);
     font-size: 0.92rem;
+}
+
+.event-log li:hover {
+    background-color: var(--bg-surface-alt);
 }
 
 /* Footer */
@@ -472,4 +530,10 @@ body {
     text-align: center;
     color: var(--text-muted);
     font-size: 0.875rem;
+}
+
+@media (max-width: 640px) {
+    .scoreboard-header {
+        grid-template-columns: 1fr;
+    }
 }
