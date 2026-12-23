@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../vendor/autoload.php';
 
+use App\Controllers\AdminController;
 use App\Controllers\AuthController;
 use App\Controllers\ClubController;
 use App\Controllers\MatchController;
@@ -11,6 +12,7 @@ use App\Controllers\ProfileController;
 use App\Database\DatabaseConnection;
 use App\Domain\Service\AuthService;
 use App\Domain\Service\MatchEngineService;
+use App\Domain\Service\ScheduleGeneratorService;
 use App\I18n\Translator;
 use App\Repositories\PostgresClubRepository;
 use App\Repositories\PostgresMatchRepository;
@@ -39,6 +41,8 @@ $matchEngine = new MatchEngineService();
 $matchController = new MatchController($matchRepository, $playerRepository, $matchEngine, $view);
 
 $clubController = new ClubController($clubRepository, $playerRepository, $view);
+$scheduleGenerator = new ScheduleGeneratorService();
+$adminController = new AdminController($clubRepository, $matchRepository, $scheduleGenerator, $view);
 
 $uploadService = new FileUploadService(__DIR__ . '/uploads');
 $profileController = new ProfileController($userRepository, $uploadService, $view);
@@ -82,17 +86,9 @@ $router->addRoute('POST', '/api/matches/{id:\d+}/simulate', fn(Request $r, array
 $router->addRoute('GET', '/profile', fn(Request $r) => $profileController->show($r));
 $router->addRoute('POST', '/profile/avatar', fn(Request $r) => $profileController->uploadAvatar($r));
 
-// Chroniona trasa tylko dla roli ADMIN
-$router->addRoute('GET', '/admin', function(Request $request): Response {
-    if (!SessionManager::isLoggedIn()) {
-        return Response::json(['error' => 'Unauthorized: Wymagane logowanie'], 401);
-    }
-    if (!SessionManager::isAdmin()) {
-        return Response::json(['error' => 'Forbidden: Brak uprawnień administratora'], 403);
-    }
-
-    return Response::html('<h1>Panel Administratora</h1><p>Dostęp zweryfikowany dla roli ADMIN.</p>');
-});
+// Panel Administratora (tylko dla roli ADMIN)
+$router->addRoute('GET', '/admin', fn(Request $r) => $adminController->index($r));
+$router->addRoute('POST', '/admin/season/generate', fn(Request $r) => $adminController->generateSeason($r));
 
 $request = Request::createFromGlobals();
 $response = $router->dispatch($request);
