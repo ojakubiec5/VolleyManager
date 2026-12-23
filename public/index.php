@@ -6,6 +6,7 @@ require_once __DIR__ . '/../vendor/autoload.php';
 
 use App\Controllers\AdminController;
 use App\Controllers\AuthController;
+use App\Controllers\CareerController;
 use App\Controllers\ClubController;
 use App\Controllers\MatchController;
 use App\Controllers\ProfileController;
@@ -41,6 +42,8 @@ $matchEngine = new MatchEngineService();
 $matchController = new MatchController($matchRepository, $playerRepository, $matchEngine, $view);
 
 $clubController = new ClubController($clubRepository, $playerRepository, $view);
+$careerController = new CareerController($clubRepository, $userRepository, $view);
+
 $scheduleGenerator = new ScheduleGeneratorService();
 $adminController = new AdminController($clubRepository, $matchRepository, $scheduleGenerator, $view);
 
@@ -66,6 +69,10 @@ $router->addRoute('GET', '/', function(Request $request) use ($clubRepository, $
 
     return Response::html($html);
 });
+
+// Start kariery (wybór klubu)
+$router->addRoute('GET', '/career/select', fn(Request $r) => $careerController->showSelection($r));
+$router->addRoute('POST', '/career/select', fn(Request $r) => $careerController->selectClub($r));
 
 // Szczegóły klubu i skład (HTML)
 $router->addRoute('GET', '/clubs/{id:\d+}', fn(Request $r, array $p) => $clubController->show($r, $p));

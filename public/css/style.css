@@ -537,3 +537,45 @@ body {
         grid-template-columns: 1fr;
     }
 }
+
+/* Wybór klubu (Start Kariery) */
+.club-select-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.25rem;
+}
+
+.club-select-card {
+    background-color: var(--bg-surface-alt);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.club-select-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+}
+
+.club-select-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.club-select-name {
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: var(--text-main);
+    margin-top: 0.25rem;
+}
+
+.club-select-meta {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+}
