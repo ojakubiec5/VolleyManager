@@ -57,5 +57,14 @@ class PostgresUserRepository implements UserRepositoryInterface
             'id' => $userId,
         ]);
     }
+    
+    public function assignClub(int $userId, int $clubId): void
+    {
+        $stmt = $this->pdo->prepare('UPDATE users SET club_id = :club_id WHERE id = :id');
+        $stmt->execute([
+            'club_id' => $clubId,
+            'id' => $userId,
+        ]);
+    }
 
 }
