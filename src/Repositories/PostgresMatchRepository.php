@@ -118,4 +118,51 @@ class PostgresMatchRepository
             throw $e;
         }
     }
+    public function createMatch(int $homeClubId, int $awayClubId, int $round): int
+    {
+        $stmt = $this->pdo->prepare(
+            'INSERT INTO matches (home_club_id, away_club_id, round, home_sets, away_sets, is_played)
+             VALUES (:home_club_id, :away_club_id, :round, 0, 0, FALSE)
+             RETURNING id'
+        );
+        $stmt->execute([
+            'home_club_id' => $homeClubId,
+            'away_club_id' => $awayClubId,
+            'round' => $round,
+        ]);
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    /**
+     * @param array<int, array{round: int, home_club_id: int, away_club_id: int}> $fixtures
+     */
+    public function replaceSchedule(array $fixtures): void
+    {
+        $this->pdo->beginTransaction();
+
+        try {
+            $this->pdo->exec('DELETE FROM match_events');
+            $this->pdo->exec('DELETE FROM matches');
+            $this->pdo->exec('UPDATE clubs SET points = 0, sets_won = 0, sets_lost = 0');
+
+            $stmt = $this->pdo->prepare(
+                'INSERT INTO matches (home_club_id, away_club_id, round, home_sets, away_sets, is_played)
+                 VALUES (:home_club_id, :away_club_id, :round, 0, 0, FALSE)'
+            );
+
+            foreach ($fixtures as $fixture) {
+                $stmt->execute([
+                    'home_club_id' => $fixture['home_club_id'],
+                    'away_club_id' => $fixture['away_club_id'],
+                    'round' => $fixture['round'],
+                ]);
+            }
+
+            $this->pdo->commit();
+        } catch (\Throwable $e) {
+            $this->pdo->rollBack();
+            throw $e;
+        }
+    }
 }
