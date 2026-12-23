@@ -26,19 +26,23 @@
                         <td colspan="6">Brak meczów w bazie danych.</td>
                     </tr>
                 <?php else: ?>
-                    <?php foreach ($matches as$match): ?>
-                        <?php $isPlayed = !empty($match['is_played']); ?>
+                    <?php foreach ($matches as $match): ?>
+                        <?php
+                        $isPlayed = !empty($match['is_played']);
+                        $homeName = (string) ($match['home_name'] ?? $match['home_club_name'] ?? $match['home_team'] ?? 'Gospodarz');
+                        $awayName = (string) ($match['away_name'] ?? $match['away_club_name'] ?? $match['away_team'] ?? 'Gość');
+                        ?>
                         <tr data-match-row="<?= (int) $match['id'] ?>">
                             <td><strong><?= (int) $match['round'] ?></strong></td>
                             <td>
                                 <a href="/clubs/<?= (int) $match['home_club_id'] ?>" class="club-link">
-                                    <?= htmlspecialchars((string) $match['home_name'], ENT_QUOTES, 'UTF-8') ?>
+                                    <?= htmlspecialchars($homeName, ENT_QUOTES, 'UTF-8') ?>
                                 </a>
                             </td>
-                            <td>
+                            <td style="white-space: nowrap;">
                                 <span class="badge-points" data-match-score="<?= (int) $match['id'] ?>">
                                     <?php if ($isPlayed): ?>
-                                        <?= (int) $match['home_sets'] ?> : <?= (int)$match['away_sets'] ?>
+                                        <?= (int) $match['home_sets'] ?> : <?= (int) $match['away_sets'] ?>
                                     <?php else: ?>
                                         – : –
                                     <?php endif; ?>
@@ -46,7 +50,7 @@
                             </td>
                             <td>
                                 <a href="/clubs/<?= (int) $match['away_club_id'] ?>" class="club-link">
-                                    <?= htmlspecialchars((string) $match['away_name'], ENT_QUOTES, 'UTF-8') ?>
+                                    <?= htmlspecialchars($awayName, ENT_QUOTES, 'UTF-8') ?>
                                 </a>
                             </td>
                             <td>
@@ -60,8 +64,8 @@
                                         type="button"
                                         class="btn-secondary btn-sm btn-view-match"
                                         data-match-id="<?= (int) $match['id'] ?>"
-                                        data-home-name="<?= htmlspecialchars((string) $match['home_name'], ENT_QUOTES, 'UTF-8') ?>"
-                                        data-away-name="<?= htmlspecialchars((string) $match['away_name'], ENT_QUOTES, 'UTF-8') ?>"
+                                        data-home-name="<?= htmlspecialchars($homeName, ENT_QUOTES, 'UTF-8') ?>"
+                                        data-away-name="<?= htmlspecialchars($awayName, ENT_QUOTES, 'UTF-8') ?>"
                                     >
                                         Zobacz relację
                                     </button>
@@ -71,8 +75,8 @@
                                         class="btn-primary btn-sm btn-simulate-match"
                                         data-match-id="<?= (int) $match['id'] ?>"
                                         data-csrf="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
-                                        data-home-name="<?= htmlspecialchars((string) $match['home_name'], ENT_QUOTES, 'UTF-8') ?>"
-                                        data-away-name="<?= htmlspecialchars((string) $match['away_name'], ENT_QUOTES, 'UTF-8') ?>"
+                                        data-home-name="<?= htmlspecialchars($homeName, ENT_QUOTES, 'UTF-8') ?>"
+                                        data-away-name="<?= htmlspecialchars($awayName, ENT_QUOTES, 'UTF-8') ?>"
                                     >
                                         Symuluj mecz ▶
                                     </button>
