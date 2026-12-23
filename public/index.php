@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../vendor/autoload.php';
 
 use App\Controllers\AuthController;
+use App\Controllers\ClubController;
 use App\Controllers\MatchController;
 use App\Controllers\ProfileController;
 use App\Database\DatabaseConnection;
@@ -37,6 +38,8 @@ $authController = new AuthController($authService, $view);
 $matchEngine = new MatchEngineService();
 $matchController = new MatchController($matchRepository, $playerRepository, $matchEngine, $view);
 
+$clubController = new ClubController($clubRepository, $playerRepository, $view);
+
 $uploadService = new FileUploadService(__DIR__ . '/uploads');
 $profileController = new ProfileController($userRepository, $uploadService, $view);
 
@@ -60,20 +63,8 @@ $router->addRoute('GET', '/', function(Request $request) use ($clubRepository, $
     return Response::html($html);
 });
 
-// Szczegóły klubu (regex + path param + query param)
-$router->addRoute('GET', '/clubs/{id:\d+}', function(Request $request, array $params) use ($clubRepository): Response {
-    $clubId = (int) $params['id'];
-    $club = $clubRepository->findById($clubId);
-
-    if ($club === null) {
-        return Response::json(['error' => "Klub o ID {$clubId} nie istnieje"], 404);
-    }
-
-    return Response::json([
-        'club' => $club,
-        'season' => $request->getQueryParam('season', '2026/2027')
-    ]);
-});
+// Szczegóły klubu i skład (HTML)
+$router->addRoute('GET', '/clubs/{id:\d+}', fn(Request $r, array $p) => $clubController->show($r, $p));
 
 // Autoryzacja
 $router->addRoute('GET', '/login', fn(Request $r) => $authController->showLoginForm($r));
