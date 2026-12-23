@@ -347,3 +347,32 @@ body {
     margin-bottom: 1rem;
     font-weight: 500;
 }
+
+.club-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.badge-pos {
+    display: inline-block;
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    background-color: rgba(245, 158, 11, 0.15);
+    color: var(--accent);
+    border: 1px solid var(--accent);
+}
+
+.badge-ovr {
+    display: inline-block;
+    padding: 0.2rem 0.55rem;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 800;
+    background-color: #10b981;
+    color: #0b0f19;
+}
