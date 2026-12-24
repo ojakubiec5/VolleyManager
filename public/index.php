@@ -60,7 +60,7 @@ $router->addRoute('GET', '/lang/{code:pl|en}', function(Request $request, array 
     return Response::redirect($referer);
 });
 
-// Trasa główna: powitalna dla niezalogowanych, przekierowanie do karier dla zalogowanych
+// Trasa główna
 $router->addRoute('GET', '/', function(Request $request) use ($view): Response {
     if (!SessionManager::isLoggedIn()) {
         return Response::html($view->render('home/welcome', [
@@ -88,6 +88,89 @@ $router->addRoute('GET', '/career/select', fn(Request $r) => $careerController->
 $router->addRoute('POST', '/career/select', fn(Request $r) => $careerController->selectClub($r));
 $router->addRoute('POST', '/careers/{id:\d+}/load', fn(Request $r, array $p) => $careerController->loadCareer($r, $p));
 $router->addRoute('POST', '/careers/{id:\d+}/delete', fn(Request $r, array $p) => $careerController->deleteCareer($r, $p));
+
+// Dashboard aktywnej kariery
+$router->addRoute('GET', '/career/dashboard', function(Request $request) use ($careerRepository, $clubRepository, $playerRepository, $view): Response {
+    $user = SessionManager::getUser();
+    if ($user === null) {
+        return Response::redirect('/login');
+    }
+
+    $careerId = isset($_SESSION['active_career_id']) ? (int) $_SESSION['active_career_id'] : 0;
+    $career = $careerRepository->findByIdAndUser($careerId, (int) $user['id']);
+    if ($career === null) {
+        return Response::redirect('/careers');
+    }
+
+    $club = $clubRepository->findById((int) $career['club_id']);
+    if ($club === null) {
+        return Response::redirect('/careers');
+    }
+
+    $players = $playerRepository->findByClubId((int) $club['id']);
+    $totalSalary = array_sum(array_map(static fn($p): int => $p->getSalary(), $players));
+
+    return Response::html($view->render('career/dashboard', [
+        'title' => 'Dashboard - ' . (string) $club['name'],
+        'career' => $career,
+        'club' => $club,
+        'playerCount' => count($players),
+        'totalSalary' => $totalSalary,
+    ]));
+});
+
+// Proste finanse klubu
+$router->addRoute('GET', '/career/finances', function(Request $request) use ($careerRepository, $clubRepository, $playerRepository, $view): Response {
+    $user = SessionManager::getUser();
+    if ($user === null) {
+        return Response::redirect('/login');
+    }
+
+    $careerId = isset($_SESSION['active_career_id']) ? (int) $_SESSION['active_career_id'] : 0;
+    $career = $careerRepository->findByIdAndUser($careerId, (int) $user['id']);
+    if ($career === null) {
+        return Response::redirect('/careers');
+    }
+
+    $club = $clubRepository->findById((int) $career['club_id']);
+    if ($club === null) {
+        return Response::redirect('/careers');
+    }
+
+    $players = $playerRepository->findByClubId((int) $club['id']);
+    $totalSalary = array_sum(array_map(static fn($p): int => $p->getSalary(), $players));
+
+    return Response::html($view->render('career/finances', [
+        'title' => 'Finanse - ' . (string) $club['name'],
+        'club' => $club,
+        'playerCount' => count($players),
+        'totalSalary' => $totalSalary,
+    ]));
+});
+
+// Tabela ligowa wewnątrz kariery
+$router->addRoute('GET', '/standings', function(Request $request) use ($clubRepository, $view): Response {
+    if (!SessionManager::isLoggedIn()) {
+        return Response::redirect('/login');
+    }
+
+    $clubs = $clubRepository->findAllOrderByPoints();
+    return Response::html($view->render('home/index', [
+        'title' => 'Tabela PlusLigi - VolleyManager',
+        'clubs' => $clubs,
+    ]));
+});
+
+// Rynek transferowy (placeholder pod kolejny etap)
+$router->addRoute('GET', '/transfers', function(Request $request) use ($view): Response {
+    if (!SessionManager::isLoggedIn()) {
+        return Response::redirect('/login');
+    }
+
+    return Response::html($view->render('transfers/index', [
+        'title' => 'Rynek transferowy - VolleyManager',
+    ]));
+});
 
 // Szczegóły klubu i skład (HTML)
 $router->addRoute('GET', '/clubs/{id:\d+}', fn(Request $r, array $p) => $clubController->show($r, $p));
