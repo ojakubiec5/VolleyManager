@@ -679,3 +679,105 @@ body {
     color: var(--text-muted);
     line-height: 1.6;
 }
+
+/* Układ Managera (Wąski Sidebar po lewej jak w FM) */
+.manager-layout {
+    display: grid;
+    grid-template-columns: 210px 1fr;
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.manager-sidebar {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 1rem 0.75rem;
+    position: sticky;
+    top: 1.25rem;
+}
+
+.sidebar-label {
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    padding: 0 0.65rem 0.6rem;
+}
+
+.sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.sidebar-link {
+    display: flex;
+    align-items: center;
+    padding: 0.6rem 0.75rem;
+    border-radius: 8px;
+    color: var(--text-main);
+    text-decoration: none;
+    font-size: 0.92rem;
+    font-weight: 600;
+    border-left: 3px solid transparent;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.sidebar-link:hover {
+    background-color: var(--bg-surface-alt);
+    color: var(--accent);
+}
+
+.sidebar-link.active {
+    background-color: rgba(245, 158, 11, 0.12);
+    color: var(--accent);
+    border-left-color: var(--accent);
+}
+
+.sidebar-link-muted {
+    color: var(--text-muted);
+    font-size: 0.86rem;
+}
+
+.sidebar-divider {
+    height: 1px;
+    background-color: var(--border-color);
+    margin: 0.5rem 0.4rem;
+}
+
+.manager-content {
+    min-width: 0;
+}
+
+@media (max-width: 820px) {
+    .manager-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .manager-sidebar {
+        position: static;
+    }
+
+    .sidebar-nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+    }
+
+    .sidebar-link {
+        border-left: none;
+        border-bottom: 2px solid transparent;
+        padding: 0.45rem 0.7rem;
+        font-size: 0.85rem;
+    }
+
+    .sidebar-link.active {
+        border-bottom-color: var(--accent);
+    }
+
+    .sidebar-divider,
+    .sidebar-label {
+        display: none;
+    }
+}
