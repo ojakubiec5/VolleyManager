@@ -23,7 +23,7 @@ $currentLang = Translator::getLocale();
             document.documentElement.setAttribute('data-theme', theme);
         })();
     </script>
-    <link rel="stylesheet" href="/css/style.css?v=2">
+    <link rel="stylesheet" href="/css/style.css?v=3">
 </head>
 <body>
     <header class="navbar">
@@ -31,9 +31,10 @@ $currentLang = Translator::getLocale();
             <a href="/" class="brand">🏐 VolleyManager</a>
             <nav aria-label="Główna nawigacja">
                 <ul class="nav-links">
-                    <li><a href="/"><?= htmlspecialchars(Translator::trans('nav.standings'), ENT_QUOTES, 'UTF-8') ?></a></li>
-                    <li><a href="/matches"><?= htmlspecialchars(Translator::trans('nav.matches'), ENT_QUOTES, 'UTF-8') ?></a></li>
                     <?php if ($currentUser !== null): ?>
+                        <li><a href="/careers">Kariery</a></li>
+                        <li><a href="/"><?= htmlspecialchars(Translator::trans('nav.standings'), ENT_QUOTES, 'UTF-8') ?></a></li>
+                        <li><a href="/matches"><?= htmlspecialchars(Translator::trans('nav.matches'), ENT_QUOTES, 'UTF-8') ?></a></li>
                         <li><a href="/profile">Profil</a></li>
                         <?php if ($currentUser['role'] === 'ADMIN'): ?>
                             <li><a href="/admin"><?= htmlspecialchars(Translator::trans('nav.admin'), ENT_QUOTES, 'UTF-8') ?></a></li>

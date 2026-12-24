@@ -7,14 +7,9 @@
 $freeSlots = max(0, $maxSaves - count($careers));
 ?>
 <section class="card">
-    <div class="card-header club-header">
-        <div>
-            <h1>Twoje kariery</h1>
-            <p class="subtitle">Zapisane sloty: <strong><?= count($careers) ?> / <?= $maxSaves ?></strong></p>
-        </div>
-        <?php if ($freeSlots > 0): ?>
-            <a href="/career/select" class="btn-primary">+ Nowa kariera</a>
-        <?php endif; ?>
+    <div class="card-header">
+        <h1>Twoje kariery</h1>
+        <p class="subtitle">Zapisane sloty: <strong><?= count($careers) ?> / <?= $maxSaves ?></strong></p>
     </div>
 
     <?php if ($error !== null): ?>
