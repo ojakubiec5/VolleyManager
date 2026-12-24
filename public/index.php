@@ -60,21 +60,26 @@ $router->addRoute('GET', '/lang/{code:pl|en}', function(Request $request, array 
     return Response::redirect($referer);
 });
 
-// Trasa główna: powitalna dla niezalogowanych, tabela/dashboard dla zalogowanych
-$router->addRoute('GET', '/', function(Request $request) use ($clubRepository, $view): Response {
+// Trasa główna: powitalna dla niezalogowanych, przekierowanie do karier dla zalogowanych
+$router->addRoute('GET', '/', function(Request $request) use ($view): Response {
     if (!SessionManager::isLoggedIn()) {
         return Response::html($view->render('home/welcome', [
             'title' => 'VolleyManager — Siatkarski Manager PlusLigi',
         ]));
     }
 
-    $clubs = $clubRepository->findAllOrderByPoints();
-    $html = $view->render('home/index', [
-        'title' => 'VolleyManager - Tabela PlusLigi',
-        'clubs' => $clubs,
-    ]);
+    return Response::redirect('/careers');
+});
 
-    return Response::html($html);
+// Nowości / Changelog
+$router->addRoute('GET', '/news', function(Request $request) use ($view): Response {
+    if (!SessionManager::isLoggedIn()) {
+        return Response::redirect('/login');
+    }
+
+    return Response::html($view->render('news/index', [
+        'title' => 'Nowości - VolleyManager',
+    ]));
 });
 
 // Hub Kariery (limit 2 zapisów)
