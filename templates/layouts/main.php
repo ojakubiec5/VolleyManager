@@ -8,6 +8,14 @@ use App\Security\SessionManager;
 $pageTitle = htmlspecialchars($title ?? 'VolleyManager', ENT_QUOTES, 'UTF-8');
 $currentUser = SessionManager::getUser();
 $currentLang = Translator::getLocale();
+$currentPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+
+$activeCareerId = isset($_SESSION['active_career_id']) ? (int) $_SESSION['active_career_id'] : null;
+$activeClubId = isset($_SESSION['active_club_id']) ? (int) $_SESSION['active_club_id'] : null;
+$showSidebar = $currentUser !== null
+    && $activeCareerId !== null
+    && $activeClubId !== null
+    && !in_array($currentPath, ['/careers', '/career/select', '/news', '/profile', '/admin'], true);
 ?>
 <!DOCTYPE html>
 <html lang="<?= $currentLang ?>">
@@ -23,7 +31,7 @@ $currentLang = Translator::getLocale();
             document.documentElement.setAttribute('data-theme', theme);
         })();
     </script>
-    <link rel="stylesheet" href="/css/style.css?v=4">
+    <link rel="stylesheet" href="/css/style.css?v=5">
 </head>
 <body>
     <header class="navbar">
@@ -63,7 +71,42 @@ $currentLang = Translator::getLocale();
     </header>
 
     <main class="container main-content">
-        <?= $content ?>
+        <?php if ($showSidebar): ?>
+            <div class="manager-layout">
+                <aside class="manager-sidebar" aria-label="Menu managera">
+                    <div class="sidebar-label">MENU MANAGERA</div>
+                    <nav class="sidebar-nav">
+                        <a href="/career/dashboard" class="sidebar-link <?= $currentPath === '/career/dashboard' ? 'active' : '' ?>">
+                            Dashboard
+                        </a>
+                        <a href="/clubs/<?= $activeClubId ?>" class="sidebar-link <?= str_starts_with($currentPath, '/clubs/') ? 'active' : '' ?>">
+                            Mój klub
+                        </a>
+                        <a href="/matches" class="sidebar-link <?= $currentPath === '/matches' ? 'active' : '' ?>">
+                            Terminarz
+                        </a>
+                        <a href="/standings" class="sidebar-link <?= $currentPath === '/standings' ? 'active' : '' ?>">
+                            Tabela
+                        </a>
+                        <a href="/transfers" class="sidebar-link <?= $currentPath === '/transfers' ? 'active' : '' ?>">
+                            Transfery
+                        </a>
+                        <a href="/career/finances" class="sidebar-link <?= $currentPath === '/career/finances' ? 'active' : '' ?>">
+                            Finanse
+                        </a>
+                        <div class="sidebar-divider"></div>
+                        <a href="/careers" class="sidebar-link sidebar-link-muted">
+                            ← Zmień karierę
+                        </a>
+                    </nav>
+                </aside>
+                <div class="manager-content">
+                    <?= $content ?>
+                </div>
+            </div>
+        <?php else: ?>
+            <?= $content ?>
+        <?php endif; ?>
     </main>
 
     <footer class="footer">
