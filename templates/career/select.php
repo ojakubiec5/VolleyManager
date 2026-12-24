@@ -25,10 +25,6 @@
                 <h2 class="club-select-name">
                     <?= htmlspecialchars((string) $club['name'], ENT_QUOTES, 'UTF-8') ?>
                 </h2>
-                <p class="club-select-meta">
-                    Bilans setów: <strong><?= (int) $club['sets_won'] ?> : <?= (int) $club['sets_lost'] ?></strong>
-                    &bull; Punkty: <strong><?= (int) $club['points'] ?></strong>
-                </p>
 
                 <form method="POST" action="/career/select">
                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">

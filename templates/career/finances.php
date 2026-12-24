@@ -20,10 +20,6 @@ $remaining = $budget - $totalSalary;
             <?= number_format($remaining, 0, ',', ' ') ?> PLN
         </strong>
     </article>
-    <article class="stat-card">
-        <span class="stat-label">Liczba kontraktów</span>
-        <strong class="stat-value"><?= $playerCount ?></strong>
-    </article>
 </section>
 
 <section class="card">
