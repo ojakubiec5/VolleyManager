@@ -15,6 +15,7 @@ use App\Domain\Service\AuthService;
 use App\Domain\Service\MatchEngineService;
 use App\Domain\Service\ScheduleGeneratorService;
 use App\I18n\Translator;
+use App\Repositories\PostgresCareerRepository;
 use App\Repositories\PostgresClubRepository;
 use App\Repositories\PostgresMatchRepository;
 use App\Repositories\PostgresPlayerRepository;
@@ -33,6 +34,7 @@ $clubRepository = new PostgresClubRepository($pdo);
 $userRepository = new PostgresUserRepository($pdo);
 $playerRepository = new PostgresPlayerRepository($pdo);
 $matchRepository = new PostgresMatchRepository($pdo);
+$careerRepository = new PostgresCareerRepository($pdo);
 $view = new ViewRenderer(__DIR__ . '/../templates');
 
 $authService = new AuthService($userRepository);
@@ -42,9 +44,8 @@ $matchEngine = new MatchEngineService();
 $matchController = new MatchController($matchRepository, $playerRepository, $matchEngine, $view);
 
 $clubController = new ClubController($clubRepository, $playerRepository, $view);
-$careerController = new CareerController($clubRepository, $userRepository, $view);
-
 $scheduleGenerator = new ScheduleGeneratorService();
+$careerController = new CareerController($clubRepository, $userRepository, $careerRepository, $scheduleGenerator, $view);
 $adminController = new AdminController($clubRepository, $matchRepository, $scheduleGenerator, $view);
 
 $uploadService = new FileUploadService(__DIR__ . '/uploads');
@@ -59,20 +60,29 @@ $router->addRoute('GET', '/lang/{code:pl|en}', function(Request $request, array 
     return Response::redirect($referer);
 });
 
-// Trasa główna
+// Trasa główna: powitalna dla niezalogowanych, tabela/dashboard dla zalogowanych
 $router->addRoute('GET', '/', function(Request $request) use ($clubRepository, $view): Response {
+    if (!SessionManager::isLoggedIn()) {
+        return Response::html($view->render('home/welcome', [
+            'title' => 'VolleyManager — Siatkarski Manager PlusLigi',
+        ]));
+    }
+
     $clubs = $clubRepository->findAllOrderByPoints();
     $html = $view->render('home/index', [
         'title' => 'VolleyManager - Tabela PlusLigi',
-        'clubs' => $clubs
+        'clubs' => $clubs,
     ]);
 
     return Response::html($html);
 });
 
-// Start kariery (wybór klubu)
+// Hub Kariery (limit 2 zapisów)
+$router->addRoute('GET', '/careers', fn(Request $r) => $careerController->hub($r));
 $router->addRoute('GET', '/career/select', fn(Request $r) => $careerController->showSelection($r));
 $router->addRoute('POST', '/career/select', fn(Request $r) => $careerController->selectClub($r));
+$router->addRoute('POST', '/careers/{id:\d+}/load', fn(Request $r, array $p) => $careerController->loadCareer($r, $p));
+$router->addRoute('POST', '/careers/{id:\d+}/delete', fn(Request $r, array $p) => $careerController->deleteCareer($r, $p));
 
 // Szczegóły klubu i skład (HTML)
 $router->addRoute('GET', '/clubs/{id:\d+}', fn(Request $r, array $p) => $clubController->show($r, $p));
