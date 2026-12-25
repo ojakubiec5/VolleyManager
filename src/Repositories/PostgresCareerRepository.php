@@ -17,9 +17,12 @@ class PostgresCareerRepository
     {
         $stmt = $this->pdo->prepare(
             'SELECT c.id, c.user_id, c.club_id, c.name, c.current_round, c.created_at, c.updated_at,
-                    cl.name AS club_name, cl.budget AS club_budget
+                    cl.name AS club_name,
+                    COALESCE(ccb.budget, cl.budget) AS club_budget,
+                    COALESCE(ccb.reputation, cl.reputation) AS club_reputation
              FROM careers c
              INNER JOIN clubs cl ON cl.id = c.club_id
+             LEFT JOIN career_club_budgets ccb ON ccb.career_id = c.id AND ccb.club_id = c.club_id
              WHERE c.user_id = :user_id
              ORDER BY c.updated_at DESC'
         );
@@ -33,9 +36,12 @@ class PostgresCareerRepository
     {
         $stmt = $this->pdo->prepare(
             'SELECT c.id, c.user_id, c.club_id, c.name, c.current_round, c.created_at, c.updated_at,
-                    cl.name AS club_name, cl.budget AS club_budget
+                    cl.name AS club_name,
+                    COALESCE(ccb.budget, cl.budget) AS club_budget,
+                    COALESCE(ccb.reputation, cl.reputation) AS club_reputation
              FROM careers c
              INNER JOIN clubs cl ON cl.id = c.club_id
+             LEFT JOIN career_club_budgets ccb ON ccb.career_id = c.id AND ccb.club_id = c.club_id
              WHERE c.id = :id AND c.user_id = :user_id
              LIMIT 1'
         );
@@ -76,6 +82,21 @@ class PostgresCareerRepository
             ]);
             $careerId = (int) $stmt->fetchColumn();
 
+            // 1. Izolowana kopia budżetów i reputacji klubów dla tej kariery
+            $budgetStmt = $this->pdo->prepare(
+                'INSERT INTO career_club_budgets (career_id, club_id, budget, reputation)
+                 SELECT :career_id, id, budget, reputation FROM clubs'
+            );
+            $budgetStmt->execute(['career_id' => $careerId]);
+
+            // 2. Izolowana kopia przypisania zawodników i pensji dla tej kariery
+            $playerStmt = $this->pdo->prepare(
+                'INSERT INTO career_player_clubs (career_id, player_id, club_id, salary)
+                 SELECT :career_id, id, club_id, salary FROM players WHERE club_id IS NOT NULL'
+            );
+            $playerStmt->execute(['career_id' => $careerId]);
+
+            // 3. Terminarz meczów dla tej kariery
             $matchStmt = $this->pdo->prepare(
                 'INSERT INTO matches (career_id, home_club_id, away_club_id, round, home_sets, away_sets, is_played)
                  VALUES (:career_id, :home_club_id, :away_club_id, :round, 0, 0, FALSE)'
