@@ -781,3 +781,17 @@ body {
         display: none;
     }
 }
+
+/* Wyróżnienie meczów naszego klubu w terminarzu */
+.match-row-mine {
+    background-color: rgba(245, 158, 11, 0.06);
+}
+
+.match-row-mine td:first-child {
+    border-left: 3px solid var(--accent);
+}
+
+.club-link-mine {
+    color: var(--accent) !important;
+    font-weight: 800;
+}
