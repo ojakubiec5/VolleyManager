@@ -18,17 +18,16 @@ use App\I18n\Translator;
 use App\Repositories\PostgresCareerRepository;
 use App\Repositories\PostgresClubRepository;
 use App\Repositories\PostgresMatchRepository;
+use App\Repositories\PostgresMessageRepository;
 use App\Repositories\PostgresPlayerRepository;
 use App\Repositories\PostgresUserRepository;
 use App\Routing\Request;
 use App\Routing\Response;
 use App\Routing\Router;
+use App\Security\CsrfGuard;
 use App\Security\FileUploadService;
 use App\Security\SessionManager;
 use App\View\ViewRenderer;
-use App\Repositories\PostgresMessageRepository;
-use App\Security\CsrfGuard;
-
 
 SessionManager::start();
 
@@ -64,7 +63,7 @@ $router->addRoute('GET', '/lang/{code:pl|en}', function(Request $request, array 
     return Response::redirect($referer);
 });
 
-// Trasa główna
+// Trasa główna: powitalna dla niezalogowanych, przekierowanie do karier dla zalogowanych
 $router->addRoute('GET', '/', function(Request $request) use ($view): Response {
     if (!SessionManager::isLoggedIn()) {
         return Response::html($view->render('home/welcome', [
@@ -123,103 +122,7 @@ $router->addRoute('GET', '/career/dashboard', function(Request $request) use ($c
     ]));
 });
 
-// Proste finanse klubu
-$router->addRoute('GET', '/career/finances', function(Request $request) use ($careerRepository, $clubRepository, $playerRepository, $view): Response {
-    $user = SessionManager::getUser();
-    if ($user === null) {
-        return Response::redirect('/login');
-    }
-
-    $careerId = isset($_SESSION['active_career_id']) ? (int) $_SESSION['active_career_id'] : 0;
-    $career = $careerRepository->findByIdAndUser($careerId, (int) $user['id']);
-    if ($career === null) {
-        return Response::redirect('/careers');
-    }
-
-    $club = $clubRepository->findById((int) $career['club_id']);
-    if ($club === null) {
-        return Response::redirect('/careers');
-    }
-
-    $players = $playerRepository->findByClubId((int) $club['id']);
-    $totalSalary = array_sum(array_map(static fn($p): int => $p->getSalary(), $players));
-
-    return Response::html($view->render('career/finances', [
-        'title' => 'Finanse - ' . (string) $club['name'],
-        'club' => $club,
-        'playerCount' => count($players),
-        'totalSalary' => $totalSalary,
-    ]));
-});
-
-// Tabela ligowa wewnątrz kariery
-$router->addRoute('GET', '/standings', function(Request $request) use ($clubRepository, $view): Response {
-    if (!SessionManager::isLoggedIn()) {
-        return Response::redirect('/login');
-    }
-
-    $clubs = $clubRepository->findAllOrderByPoints();
-    return Response::html($view->render('home/index', [
-        'title' => 'Tabela PlusLigi - VolleyManager',
-        'clubs' => $clubs,
-    ]));
-});
-
-// Rynek transferowy (placeholder pod kolejny etap)
-$router->addRoute('GET', '/transfers', function(Request $request) use ($view): Response {
-    if (!SessionManager::isLoggedIn()) {
-        return Response::redirect('/login');
-    }
-
-    return Response::html($view->render('transfers/index', [
-        'title' => 'Rynek transferowy - VolleyManager',
-    ]));
-});
-
-// Szczegóły klubu i skład (HTML)
-$router->addRoute('GET', '/clubs/{id:\d+}', fn(Request $r, array $p) => $clubController->show($r, $p));
-
-// Autoryzacja
-$router->addRoute('GET', '/login', fn(Request $r) => $authController->showLoginForm($r));
-$router->addRoute('POST', '/login', fn(Request $r) => $authController->login($r));
-$router->addRoute('GET', '/register', fn(Request $r) => $authController->showRegisterForm($r));
-$router->addRoute('POST', '/register', fn(Request $r) => $authController->register($r));
-$router->addRoute('POST', '/logout', fn(Request $r) => $authController->logout($r));
-
-// Mecze i Fetch API (symulacja na żywo)
-$router->addRoute('GET', '/matches', fn(Request $r) => $matchController->index($r));
-$router->addRoute('GET', '/api/matches/{id:\d+}', fn(Request $r, array $p) => $matchController->showApi($r, $p));
-$router->addRoute('POST', '/api/matches/{id:\d+}/simulate', fn(Request $r, array $p) => $matchController->simulateApi($r, $p));
-
-// Profil użytkownika i bezpieczny upload awatara
-$router->addRoute('GET', '/profile', fn(Request $r) => $profileController->show($r));
-$router->addRoute('POST', '/profile/avatar', fn(Request $r) => $profileController->uploadAvatar($r));
-
-// Panel Administratora (tylko dla roli ADMIN)
-$router->addRoute('GET', '/admin', fn(Request $r) => $adminController->index($r));
-$router->addRoute('POST', '/admin/season/generate', fn(Request $r) => $adminController->generateSeason($r));
-
-$request = Request::createFromGlobals();
-$response = $router->dispatch($request);
-$response->send();
-
-// Tabela ligowa wewnątrz kariery
-$router->addRoute('GET', '/standings', function(Request $request) use ($matchRepository, $clubRepository, $view): Response {
-    if (!SessionManager::isLoggedIn()) {
-        return Response::redirect('/login');
-    }
-
-    $careerId = isset($_SESSION['active_career_id']) ? (int) $_SESSION['active_career_id'] : 0;
-    $clubs = $careerId > 0
-        ? $matchRepository->getStandingsByCareerId($careerId)
-        : $clubRepository->findAllOrderByPoints();
-
-    return Response::html($view->render('home/index', [
-        'title' => 'Tabela PlusLigi - VolleyManager',
-        'clubs' => $clubs,
-    ]));
-
-    // Skrzynka odbiorcza (Inbox)
+// Skrzynka odbiorcza (Inbox)
 $router->addRoute('GET', '/inbox', function(Request $request) use ($messageRepository, $view): Response {
     $user = SessionManager::getUser();
     if ($user === null) {
@@ -278,4 +181,86 @@ $router->addRoute('POST', '/inbox/{id:\d+}/delete', function(Request $request, a
     return Response::redirect('/inbox');
 });
 
+// Proste finanse klubu
+$router->addRoute('GET', '/career/finances', function(Request $request) use ($careerRepository, $clubRepository, $playerRepository, $view): Response {
+    $user = SessionManager::getUser();
+    if ($user === null) {
+        return Response::redirect('/login');
+    }
+
+    $careerId = isset($_SESSION['active_career_id']) ? (int) $_SESSION['active_career_id'] : 0;
+    $career = $careerRepository->findByIdAndUser($careerId, (int) $user['id']);
+    if ($career === null) {
+        return Response::redirect('/careers');
+    }
+
+    $club = $clubRepository->findById((int) $career['club_id']);
+    if ($club === null) {
+        return Response::redirect('/careers');
+    }
+
+    $players = $playerRepository->findByClubId((int) $club['id']);
+    $totalSalary = array_sum(array_map(static fn($p): int => $p->getSalary(), $players));
+
+    return Response::html($view->render('career/finances', [
+        'title' => 'Finanse - ' . (string) $club['name'],
+        'club' => $club,
+        'playerCount' => count($players),
+        'totalSalary' => $totalSalary,
+    ]));
 });
+
+// Tabela ligowa wewnątrz kariery
+$router->addRoute('GET', '/standings', function(Request $request) use ($matchRepository, $clubRepository, $view): Response {
+    if (!SessionManager::isLoggedIn()) {
+        return Response::redirect('/login');
+    }
+
+    $careerId = isset($_SESSION['active_career_id']) ? (int) $_SESSION['active_career_id'] : 0;
+    $clubs = $careerId > 0
+        ? $matchRepository->getStandingsByCareerId($careerId)
+        : $clubRepository->findAllOrderByPoints();
+
+    return Response::html($view->render('home/index', [
+        'title' => 'Tabela PlusLigi - VolleyManager',
+        'clubs' => $clubs,
+    ]));
+});
+
+// Rynek transferowy (placeholder pod Etap C)
+$router->addRoute('GET', '/transfers', function(Request $request) use ($view): Response {
+    if (!SessionManager::isLoggedIn()) {
+        return Response::redirect('/login');
+    }
+
+    return Response::html($view->render('transfers/index', [
+        'title' => 'Rynek transferowy - VolleyManager',
+    ]));
+});
+
+// Szczegóły klubu i skład (HTML)
+$router->addRoute('GET', '/clubs/{id:\d+}', fn(Request $r, array $p) => $clubController->show($r, $p));
+
+// Autoryzacja
+$router->addRoute('GET', '/login', fn(Request $r) => $authController->showLoginForm($r));
+$router->addRoute('POST', '/login', fn(Request $r) => $authController->login($r));
+$router->addRoute('GET', '/register', fn(Request $r) => $authController->showRegisterForm($r));
+$router->addRoute('POST', '/register', fn(Request $r) => $authController->register($r));
+$router->addRoute('POST', '/logout', fn(Request $r) => $authController->logout($r));
+
+// Mecze i Fetch API (symulacja na żywo)
+$router->addRoute('GET', '/matches', fn(Request $r) => $matchController->index($r));
+$router->addRoute('GET', '/api/matches/{id:\d+}', fn(Request $r, array $p) => $matchController->showApi($r, $p));
+$router->addRoute('POST', '/api/matches/{id:\d+}/simulate', fn(Request $r, array $p) => $matchController->simulateApi($r, $p));
+
+// Profil użytkownika i bezpieczny upload awatara
+$router->addRoute('GET', '/profile', fn(Request $r) => $profileController->show($r));
+$router->addRoute('POST', '/profile/avatar', fn(Request $r) => $profileController->uploadAvatar($r));
+
+// Panel Administratora (tylko dla roli ADMIN)
+$router->addRoute('GET', '/admin', fn(Request $r) => $adminController->index($r));
+$router->addRoute('POST', '/admin/season/generate', fn(Request $r) => $adminController->generateSeason($r));
+
+$request = Request::createFromGlobals();
+$response = $router->dispatch($request);
+$response->send();
