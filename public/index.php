@@ -198,3 +198,20 @@ $router->addRoute('POST', '/admin/season/generate', fn(Request $r) => $adminCont
 $request = Request::createFromGlobals();
 $response = $router->dispatch($request);
 $response->send();
+
+// Tabela ligowa wewnątrz kariery
+$router->addRoute('GET', '/standings', function(Request $request) use ($matchRepository, $clubRepository, $view): Response {
+    if (!SessionManager::isLoggedIn()) {
+        return Response::redirect('/login');
+    }
+
+    $careerId = isset($_SESSION['active_career_id']) ? (int) $_SESSION['active_career_id'] : 0;
+    $clubs = $careerId > 0
+        ? $matchRepository->getStandingsByCareerId($careerId)
+        : $clubRepository->findAllOrderByPoints();
+
+    return Response::html($view->render('home/index', [
+        'title' => 'Tabela PlusLigi - VolleyManager',
+        'clubs' => $clubs,
+    ]));
+});
