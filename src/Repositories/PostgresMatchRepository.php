@@ -165,4 +165,90 @@ class PostgresMatchRepository
             throw $e;
         }
     }
+        /** @return array<int, array<string, mixed>> */
+    public function findByCareerId(int $careerId): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT m.id, m.career_id, m.round, m.home_club_id, m.away_club_id,
+                    m.home_sets, m.away_sets, m.is_played,
+                    hc.name AS home_name, ac.name AS away_name
+             FROM matches m
+             INNER JOIN clubs hc ON hc.id = m.home_club_id
+             INNER JOIN clubs ac ON ac.id = m.away_club_id
+             WHERE m.career_id = :career_id
+             ORDER BY m.round ASC, m.id ASC'
+        );
+        $stmt->execute(['career_id' => $careerId]);
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    public function findUnplayedByCareerAndRound(int $careerId, int $round, int $excludeMatchId): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT id, home_club_id, away_club_id, round
+             FROM matches
+             WHERE career_id = :career_id
+               AND round = :round
+               AND is_played = FALSE
+               AND id != :exclude_id'
+        );
+        $stmt->execute([
+            'career_id' => $careerId,
+            'round' => $round,
+            'exclude_id' => $excludeMatchId,
+        ]);
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    public function getStandingsByCareerId(int $careerId): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT
+                c.id,
+                c.name,
+                c.budget,
+                COALESCE(SUM(CASE
+                    WHEN m.home_club_id = c.id AND m.home_sets = 3 AND m.away_sets IN (0, 1) THEN 3
+                    WHEN m.home_club_id = c.id AND m.home_sets = 3 AND m.away_sets = 2 THEN 2
+                    WHEN m.home_club_id = c.id AND m.home_sets = 2 AND m.away_sets = 3 THEN 1
+                    WHEN m.away_club_id = c.id AND m.away_sets = 3 AND m.home_sets IN (0, 1) THEN 3
+                    WHEN m.away_club_id = c.id AND m.away_sets = 3 AND m.home_sets = 2 THEN 2
+                    WHEN m.away_club_id = c.id AND m.away_sets = 2 AND m.home_sets = 3 THEN 1
+                    ELSE 0
+                END), 0) AS points,
+                COALESCE(SUM(CASE
+                    WHEN m.home_club_id = c.id THEN m.home_sets
+                    WHEN m.away_club_id = c.id THEN m.away_sets
+                    ELSE 0
+                END), 0) AS sets_won,
+                COALESCE(SUM(CASE
+                    WHEN m.home_club_id = c.id THEN m.away_sets
+                    WHEN m.away_club_id = c.id THEN m.home_sets
+                    ELSE 0
+                END), 0) AS sets_lost
+             FROM clubs c
+             LEFT JOIN matches m
+               ON m.career_id = :career_id
+              AND m.is_played = TRUE
+              AND (m.home_club_id = c.id OR m.away_club_id = c.id)
+             GROUP BY c.id, c.name, c.budget
+             ORDER BY points DESC, (COALESCE(SUM(CASE
+                    WHEN m.home_club_id = c.id THEN m.home_sets
+                    WHEN m.away_club_id = c.id THEN m.away_sets
+                    ELSE 0
+                END), 0) - COALESCE(SUM(CASE
+                    WHEN m.home_club_id = c.id THEN m.away_sets
+                    WHEN m.away_club_id = c.id THEN m.home_sets
+                    ELSE 0
+                END), 0)) DESC, c.name ASC'
+        );
+        $stmt->execute(['career_id' => $careerId]);
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
 }
