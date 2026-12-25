@@ -26,6 +26,9 @@ use App\Routing\Router;
 use App\Security\FileUploadService;
 use App\Security\SessionManager;
 use App\View\ViewRenderer;
+use App\Repositories\PostgresMessageRepository;
+use App\Security\CsrfGuard;
+
 
 SessionManager::start();
 
@@ -35,6 +38,7 @@ $userRepository = new PostgresUserRepository($pdo);
 $playerRepository = new PostgresPlayerRepository($pdo);
 $matchRepository = new PostgresMatchRepository($pdo);
 $careerRepository = new PostgresCareerRepository($pdo);
+$messageRepository = new PostgresMessageRepository($pdo);
 $view = new ViewRenderer(__DIR__ . '/../templates');
 
 $authService = new AuthService($userRepository);
@@ -214,4 +218,64 @@ $router->addRoute('GET', '/standings', function(Request $request) use ($matchRep
         'title' => 'Tabela PlusLigi - VolleyManager',
         'clubs' => $clubs,
     ]));
+
+    // Skrzynka odbiorcza (Inbox)
+$router->addRoute('GET', '/inbox', function(Request $request) use ($messageRepository, $view): Response {
+    $user = SessionManager::getUser();
+    if ($user === null) {
+        return Response::redirect('/login');
+    }
+
+    $careerId = isset($_SESSION['active_career_id']) ? (int) $_SESSION['active_career_id'] : 0;
+    if ($careerId <= 0) {
+        return Response::redirect('/careers');
+    }
+
+    $messages = $messageRepository->findByCareerId($careerId);
+    $selectedId = isset($_GET['msg']) ? (int) $_GET['msg'] : 0;
+    $selected = null;
+
+    if ($selectedId > 0) {
+        $selected = $messageRepository->findByIdAndCareer($selectedId, $careerId);
+        if ($selected !== null && empty($selected['is_read'])) {
+            $messageRepository->markAsRead($selectedId, $careerId);
+            $selected['is_read'] = true;
+            foreach ($messages as &$m) {
+                if ((int) $m['id'] === $selectedId) {
+                    $m['is_read'] = true;
+                }
+            }
+            unset($m);
+        }
+    } elseif (!empty($messages)) {
+        $selected = $messages[0];
+    }
+
+    return Response::html($view->render('inbox/index', [
+        'title' => 'Skrzynka odbiorcza - VolleyManager',
+        'messages' => $messages,
+        'selected' => $selected,
+        'csrfToken' => CsrfGuard::generateToken(),
+    ]));
+});
+
+$router->addRoute('POST', '/inbox/{id:\d+}/delete', function(Request $request, array $params) use ($messageRepository): Response {
+    $user = SessionManager::getUser();
+    if ($user === null) {
+        return Response::redirect('/login');
+    }
+
+    $token = (string) $request->getBodyParam('csrf_token', '');
+    if (!CsrfGuard::validateToken($token)) {
+        return Response::html('Nieprawidłowy token CSRF.', 403);
+    }
+
+    $careerId = isset($_SESSION['active_career_id']) ? (int) $_SESSION['active_career_id'] : 0;
+    if ($careerId > 0) {
+        $messageRepository->delete((int) $params['id'], $careerId);
+    }
+
+    return Response::redirect('/inbox');
+});
+
 });

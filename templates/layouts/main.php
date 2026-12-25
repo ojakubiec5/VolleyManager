@@ -31,7 +31,7 @@ $showSidebar = $currentUser !== null
             document.documentElement.setAttribute('data-theme', theme);
         })();
     </script>
-    <link rel="stylesheet" href="/css/style.css?v=5">
+    <link rel="stylesheet" href="/css/style.css?v=6">
 </head>
 <body>
     <header class="navbar">
@@ -79,6 +79,10 @@ $showSidebar = $currentUser !== null
                         <a href="/career/dashboard" class="sidebar-link <?= $currentPath === '/career/dashboard' ? 'active' : '' ?>">
                             Dashboard
                         </a>
+                        <a href="/inbox" class="sidebar-link <?= $currentPath === '/inbox' ? 'active' : '' ?>">
+    Skrzynka
+</a>
+
                         <a href="/clubs/<?= $activeClubId ?>" class="sidebar-link <?= str_starts_with($currentPath, '/clubs/') ? 'active' : '' ?>">
                             Mój klub
                         </a>
