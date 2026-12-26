@@ -893,3 +893,21 @@ body {
         grid-template-columns: 1fr;
     }
 }
+
+/* Kontrast przeczytanych vs nieprzeczytanych wiadomości w Skrzynce */
+.inbox-item {
+    opacity: 0.58;
+    background-color: rgba(15, 23, 42, 0.45);
+}
+
+.inbox-item.unread {
+    opacity: 1;
+    background-color: var(--bg-surface-alt);
+    border-left: 3px solid var(--accent);
+}
+
+.inbox-item.active {
+    opacity: 1;
+    border-color: var(--accent);
+    background-color: rgba(245, 158, 11, 0.12);
+}

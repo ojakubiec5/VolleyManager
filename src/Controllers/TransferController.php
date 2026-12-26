@@ -96,21 +96,31 @@ class TransferController
         $ovr = $this->calculateOverall($player);
         $marketValue = $this->calculateMarketValue($ovr);
         $minAcceptable = (int) round($marketValue * 0.95);
-
         $fullName = $player['first_name'] . ' ' . $player['last_name'];
 
         if ($fee < $minAcceptable) {
+            $this->messageRepository->create(
+                $careerId,
+                'TRANSFER_REJECTED',
+                sprintf('Odrzucona oferta: %s', $fullName),
+                sprintf(
+                    "Klub %s odrzucił Twoją ofertę %s PLN za %s.\nOczekiwana kwota odstępnego to co najmniej %s PLN.",
+                    (string) $player['club_name'],
+                    number_format($fee, 0, ',', ' '),
+                    $fullName,
+                    number_format($minAcceptable, 0, ',', ' ')
+                )
+            );
+
             $_SESSION['transfer_error'] = sprintf(
-                'Klub %s odrzucił ofertę %s PLN za %s. Oczekuje min. %s PLN.',
-                (string) $player['club_name'],
+                'Oferta %s PLN za %s została wysłana — odpowiedź znajdziesz w Skrzynce odbiorczej.',
                 number_format($fee, 0, ',', ' '),
-                $fullName,
-                number_format($minAcceptable, 0, ',', ' ')
+                $fullName
             );
             return Response::redirect('/transfers');
         }
 
-        $msgId = $this->messageRepository->create(
+        $this->messageRepository->create(
             $careerId,
             'TRANSFER_NEGOTIATION',
             sprintf('Akceptacja oferty: %s', $fullName),
@@ -135,11 +145,11 @@ class TransferController
         );
 
         $_SESSION['transfer_success'] = sprintf(
-            'Oferta za %s została zaakceptowana! Sprawdź Skrzynkę odbiorczą, aby wynegocjować kontrakt.',
+            'Oferta za %s została wysłana! Sprawdź Skrzynkę odbiorczą, aby poznać odpowiedź klubu.',
             $fullName
         );
 
-        return Response::redirect('/inbox?msg=' . $msgId);
+        return Response::redirect('/transfers');
     }
 
     public function negotiateContract(Request $request): Response
@@ -176,6 +186,9 @@ class TransferController
         $ovr = (int) ($payload['ovr'] ?? 70);
         $playerName = (string) ($payload['player_name'] ?? 'Zawodnik');
 
+        // Zostawiamy starą wiadomość w historii skrzynki (tylko ją oznaczamy jako przeczytaną)
+        $this->messageRepository->markAsRead($messageId, $careerId);
+
         $myClubState = $this->transferRepository->getClubState($careerId, $myClubId);
         if ($myClubState === null) {
             return Response::redirect('/careers');
@@ -184,7 +197,6 @@ class TransferController
         $reputation = $myClubState['reputation'];
         $salaryMultiplier = 1.0;
 
-        // Reguła reputacji klubu (1–5★) względem OVR zawodnika
         if ($reputation <= 2 && $ovr >= 78) {
             $this->messageRepository->create(
                 $careerId,
@@ -192,7 +204,6 @@ class TransferController
                 'Transfer odrzucony: ' . $playerName,
                 sprintf('%s odrzucił ofertę — reputacja Twojego klubu (%d★) jest zbyt niska dla zawodnika o OVR %d.', $playerName, $reputation, $ovr)
             );
-            $this->messageRepository->delete($messageId, $careerId);
             return Response::redirect('/inbox');
         }
         if ($reputation === 3 && $ovr >= 84) {
@@ -202,7 +213,6 @@ class TransferController
                 'Transfer odrzucony: ' . $playerName,
                 sprintf('%s odrzucił ofertę — klub o renomie 3★ nie jest wystarczająco atrakcyjny dla gwiazdy (OVR %d).', $playerName, $ovr)
             );
-            $this->messageRepository->delete($messageId, $careerId);
             return Response::redirect('/inbox');
         }
 
@@ -231,7 +241,6 @@ class TransferController
                     $reputation
                 )
             );
-            $this->messageRepository->delete($messageId, $careerId);
             return Response::redirect('/inbox');
         }
 
@@ -256,7 +265,6 @@ class TransferController
                     number_format($fee, 0, ',', ' ')
                 )
             );
-            $this->messageRepository->delete($messageId, $careerId);
         } catch (\Throwable $e) {
             $this->messageRepository->create(
                 $careerId,

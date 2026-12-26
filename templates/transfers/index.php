@@ -97,7 +97,7 @@ $positions = [
                                         name="offer_fee"
                                         value="<?= (int) $player['market_value'] ?>"
                                         min="0"
-                                        step="1000"
+                                        step="1"
                                         class="form-input"
                                         style="width: 115px; padding: 0.35rem 0.5rem; font-size: 0.85rem;"
                                         required
