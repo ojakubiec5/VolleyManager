@@ -58,6 +58,42 @@ $adminController = new AdminController($clubRepository, $matchRepository, $sched
 $uploadService = new FileUploadService(__DIR__ . '/uploads');
 $profileController = new ProfileController($userRepository, $uploadService, $view);
 
+/**
+ * Pomocnicza funkcja: pobiera skład i budżet klubu z izolowanych tabel kariery.
+ * @return array{players: array<int, array<string, mixed>>, budget: int, total_salary: int}
+ */
+$getCareerClubData = static function (PDO $pdo, int $careerId, int $clubId): array {
+    $budgetStmt = $pdo->prepare(
+        'SELECT COALESCE(ccb.budget, cl.budget) AS budget
+         FROM clubs cl
+         LEFT JOIN career_club_budgets ccb ON ccb.career_id = :career_id AND ccb.club_id = cl.id
+         WHERE cl.id = :club_id
+         LIMIT 1'
+    );
+    $budgetStmt->execute(['career_id' => $careerId, 'club_id' => $clubId]);
+    $budget = (int) ($budgetStmt->fetchColumn() ?: 0);
+
+    $playersStmt = $pdo->prepare(
+        'SELECT p.id, p.first_name, p.last_name, p.position,
+                p.attack_stat, p.block_stat, p.serve_stat, p.receive_stat,
+                cpc.salary
+         FROM career_player_clubs cpc
+         INNER JOIN players p ON p.id = cpc.player_id
+         WHERE cpc.career_id = :career_id AND cpc.club_id = :club_id
+         ORDER BY p.position ASC, p.last_name ASC'
+    );
+    $playersStmt->execute(['career_id' => $careerId, 'club_id' => $clubId]);
+    $players = $playersStmt->fetchAll(PDO::FETCH_ASSOC);
+
+    $totalSalary = array_sum(array_map(static fn(array $p): int => (int) $p['salary'], $players));
+
+    return [
+        'players' => $players,
+        'budget' => $budget,
+        'total_salary' => $totalSalary,
+    ];
+};
+
 $router = new Router();
 
 // Zmiana języka (PL / EN)
@@ -97,7 +133,7 @@ $router->addRoute('POST', '/careers/{id:\d+}/load', fn(Request $r, array $p) => 
 $router->addRoute('POST', '/careers/{id:\d+}/delete', fn(Request $r, array $p) => $careerController->deleteCareer($r, $p));
 
 // Dashboard aktywnej kariery
-$router->addRoute('GET', '/career/dashboard', function(Request $request) use ($careerRepository, $clubRepository, $playerRepository, $view): Response {
+$router->addRoute('GET', '/career/dashboard', function(Request $request) use ($pdo, $careerRepository, $clubRepository, $getCareerClubData, $view): Response {
     $user = SessionManager::getUser();
     if ($user === null) {
         return Response::redirect('/login');
@@ -114,15 +150,15 @@ $router->addRoute('GET', '/career/dashboard', function(Request $request) use ($c
         return Response::redirect('/careers');
     }
 
-    $players = $playerRepository->findByClubId((int) $club['id']);
-    $totalSalary = array_sum(array_map(static fn($p): int => $p->getSalary(), $players));
+    $data = $getCareerClubData($pdo, $careerId, (int) $club['id']);
+    $club['budget'] = $data['budget'];
 
     return Response::html($view->render('career/dashboard', [
         'title' => 'Dashboard - ' . (string) $club['name'],
         'career' => $career,
         'club' => $club,
-        'playerCount' => count($players),
-        'totalSalary' => $totalSalary,
+        'playerCount' => count($data['players']),
+        'totalSalary' => $data['total_salary'],
     ]));
 });
 
@@ -185,8 +221,8 @@ $router->addRoute('POST', '/inbox/{id:\d+}/delete', function(Request $request, a
     return Response::redirect('/inbox');
 });
 
-// Proste finanse klubu
-$router->addRoute('GET', '/career/finances', function(Request $request) use ($careerRepository, $clubRepository, $playerRepository, $view): Response {
+// Proste finanse klubu (z izolowanego budżetu i kontraktów kariery)
+$router->addRoute('GET', '/career/finances', function(Request $request) use ($pdo, $careerRepository, $clubRepository, $getCareerClubData, $view): Response {
     $user = SessionManager::getUser();
     if ($user === null) {
         return Response::redirect('/login');
@@ -203,14 +239,14 @@ $router->addRoute('GET', '/career/finances', function(Request $request) use ($ca
         return Response::redirect('/careers');
     }
 
-    $players = $playerRepository->findByClubId((int) $club['id']);
-    $totalSalary = array_sum(array_map(static fn($p): int => $p->getSalary(), $players));
+    $data = $getCareerClubData($pdo, $careerId, (int) $club['id']);
+    $club['budget'] = $data['budget'];
 
     return Response::html($view->render('career/finances', [
         'title' => 'Finanse - ' . (string) $club['name'],
         'club' => $club,
-        'playerCount' => count($players),
-        'totalSalary' => $totalSalary,
+        'playerCount' => count($data['players']),
+        'totalSalary' => $data['total_salary'],
     ]));
 });
 

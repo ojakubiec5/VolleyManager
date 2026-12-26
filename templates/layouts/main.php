@@ -13,6 +13,11 @@ $currentPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 $activeCareerId = isset($_SESSION['active_career_id']) ? (int) $_SESSION['active_career_id'] : null;
 $activeClubId = isset($_SESSION['active_club_id']) ? (int) $_SESSION['active_club_id'] : null;
 $showSidebar = $currentUser !== null
+$unreadMessagesCount = 0;
+if ($showSidebar && $activeCareerId !== null) {
+    $msgRepo = new \App\Repositories\PostgresMessageRepository(\App\Database\DatabaseConnection::getConnection());
+    $unreadMessagesCount = $msgRepo->countUnreadByCareerId($activeCareerId);
+}
     && $activeCareerId !== null
     && $activeClubId !== null
     && !in_array($currentPath, ['/careers', '/career/select', '/news', '/profile', '/admin'], true);
@@ -79,9 +84,15 @@ $showSidebar = $currentUser !== null
                         <a href="/career/dashboard" class="sidebar-link <?= $currentPath === '/career/dashboard' ? 'active' : '' ?>">
                             Dashboard
                         </a>
-                        <a href="/inbox" class="sidebar-link <?= $currentPath === '/inbox' ? 'active' : '' ?>">
-    Skrzynka
+                       <a href="/inbox" class="sidebar-link <?= $currentPath === '/inbox' ? 'active' : '' ?>" style="justify-content: space-between;">
+    <span>Skrzynka</span>
+    <?php if ($unreadMessagesCount > 0): ?>
+        <span class="badge-points" style="font-size: 0.72rem; padding: 0.1rem 0.45rem; min-width: 1.35rem; height: 1.35rem;">
+            <?= $unreadMessagesCount ?>
+        </span>
+    <?php endif; ?>
 </a>
+
 
                         <a href="/clubs/<?= $activeClubId ?>" class="sidebar-link <?= str_starts_with($currentPath, '/clubs/') ? 'active' : '' ?>">
                             Mój klub

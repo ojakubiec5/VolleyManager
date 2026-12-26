@@ -228,21 +228,29 @@ class TransferController
 
         $requiredSalary = (int) round($currentSalary * max(0.95, $salaryMultiplier));
 
-        if ($offeredSalary < $requiredSalary) {
+                if ($offeredSalary < $requiredSalary) {
+            $promiseNote = match ($promise) {
+                'key_player' => ' oraz obietnicę roli kluczowego zawodnika',
+                'trophies' => ' oraz obietnicę walki o puchary',
+                default => '',
+            };
+
             $this->messageRepository->create(
                 $careerId,
                 'TRANSFER_REJECTED',
                 'Negocjacje zerwane: ' . $playerName,
                 sprintf(
-                    '%s odrzucił ofertę pensji %s PLN. Oczekiwał co najmniej %s PLN (uwzględniając renomę %d★ i złożoną obietnicę).',
+                    '%s odrzucił ofertę pensji %s PLN. Oczekiwał co najmniej %s PLN (uwzględniając renomę %d★%s).',
                     $playerName,
                     number_format($offeredSalary, 0, ',', ' '),
                     number_format($requiredSalary, 0, ',', ' '),
-                    $reputation
+                    $reputation,
+                    $promiseNote
                 )
             );
             return Response::redirect('/inbox');
         }
+
 
         try {
             $this->transferRepository->executeTransfer(
