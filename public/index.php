@@ -10,6 +10,7 @@ use App\Controllers\CareerController;
 use App\Controllers\ClubController;
 use App\Controllers\MatchController;
 use App\Controllers\ProfileController;
+use App\Controllers\TransferController;
 use App\Database\DatabaseConnection;
 use App\Domain\Service\AuthService;
 use App\Domain\Service\MatchEngineService;
@@ -20,6 +21,7 @@ use App\Repositories\PostgresClubRepository;
 use App\Repositories\PostgresMatchRepository;
 use App\Repositories\PostgresMessageRepository;
 use App\Repositories\PostgresPlayerRepository;
+use App\Repositories\PostgresTransferRepository;
 use App\Repositories\PostgresUserRepository;
 use App\Routing\Request;
 use App\Routing\Response;
@@ -38,6 +40,7 @@ $playerRepository = new PostgresPlayerRepository($pdo);
 $matchRepository = new PostgresMatchRepository($pdo);
 $careerRepository = new PostgresCareerRepository($pdo);
 $messageRepository = new PostgresMessageRepository($pdo);
+$transferRepository = new PostgresTransferRepository($pdo);
 $view = new ViewRenderer(__DIR__ . '/../templates');
 
 $authService = new AuthService($userRepository);
@@ -49,6 +52,7 @@ $matchController = new MatchController($matchRepository, $playerRepository, $mat
 $clubController = new ClubController($clubRepository, $playerRepository, $view);
 $scheduleGenerator = new ScheduleGeneratorService();
 $careerController = new CareerController($clubRepository, $userRepository, $careerRepository, $scheduleGenerator, $view);
+$transferController = new TransferController($transferRepository, $messageRepository, $view);
 $adminController = new AdminController($clubRepository, $matchRepository, $scheduleGenerator, $view);
 
 $uploadService = new FileUploadService(__DIR__ . '/uploads');
@@ -63,7 +67,7 @@ $router->addRoute('GET', '/lang/{code:pl|en}', function(Request $request, array 
     return Response::redirect($referer);
 });
 
-// Trasa główna: powitalna dla niezalogowanych, przekierowanie do karier dla zalogowanych
+// Trasa główna
 $router->addRoute('GET', '/', function(Request $request) use ($view): Response {
     if (!SessionManager::isLoggedIn()) {
         return Response::html($view->render('home/welcome', [
@@ -227,16 +231,10 @@ $router->addRoute('GET', '/standings', function(Request $request) use ($matchRep
     ]));
 });
 
-// Rynek transferowy (placeholder pod Etap C)
-$router->addRoute('GET', '/transfers', function(Request $request) use ($view): Response {
-    if (!SessionManager::isLoggedIn()) {
-        return Response::redirect('/login');
-    }
-
-    return Response::html($view->render('transfers/index', [
-        'title' => 'Rynek transferowy - VolleyManager',
-    ]));
-});
+// Rynek transferowy (dwuetapowy: oferta -> negocjacje w Inbox)
+$router->addRoute('GET', '/transfers', fn(Request $r) => $transferController->index($r));
+$router->addRoute('POST', '/transfers/offer', fn(Request $r) => $transferController->makeOffer($r));
+$router->addRoute('POST', '/transfers/negotiate', fn(Request $r) => $transferController->negotiateContract($r));
 
 // Szczegóły klubu i skład (HTML)
 $router->addRoute('GET', '/clubs/{id:\d+}', fn(Request $r, array $p) => $clubController->show($r, $p));
