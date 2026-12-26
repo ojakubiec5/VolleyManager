@@ -272,7 +272,7 @@ class TransferController
     /** @param array<string, mixed> $row */
     private function calculateOverall(array $row): int
     {
-        return (int) round(((int) $row['attack'] + (int) $row['block'] + (int) $row['serve'] + (int) $row['reception']) / 4);
+        return (int) round(((int) $row['attack_stat'] + (int) $row['block_stat'] + (int) $row['serve_stat'] + (int) $row['receive_stat']) / 4);
     }
 
     private function calculateMarketValue(int $ovr): int

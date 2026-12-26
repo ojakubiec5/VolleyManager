@@ -7,11 +7,11 @@
 /** @var string|null $error */
 $positions = [
     'ALL' => 'Wszystkie',
-    'Atakujący' => 'Atakujący',
-    'Przyjmujący' => 'Przyjmujący',
-    'Środkowy' => 'Środkowy',
-    'Rozgrywający' => 'Rozgrywający',
-    'Libero' => 'Libero',
+    'OPP' => 'Atakujący (OPP)',
+    'OH' => 'Przyjmujący (OH)',
+    'MB' => 'Środkowy (MB)',
+    'S' => 'Rozgrywający (S)',
+    'L' => 'Libero (L)',
 ];
 ?>
 <section class="dashboard-stats" aria-label="Status klubu na rynku">
