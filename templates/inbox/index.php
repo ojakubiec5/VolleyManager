@@ -46,6 +46,45 @@
                     <div class="inbox-detail-body">
                         <?= nl2br(htmlspecialchars((string) $selected['body'], ENT_QUOTES, 'UTF-8')) ?>
                     </div>
+
+                    <?php if ($selected['type'] === 'TRANSFER_NEGOTIATION' && !empty($selected['payload_json'])): ?>
+                        <?php
+                        $payload = is_string($selected['payload_json'])
+                            ? json_decode($selected['payload_json'], true)
+                            : $selected['payload_json'];
+                        $suggestedSalary = (int) ($payload['current_salary'] ?? 0);
+                        ?>
+                        <form method="POST" action="/transfers/negotiate" class="form-stack" style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border-color); max-width: 420px;">
+                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                            <input type="hidden" name="message_id" value="<?= (int) $selected['id'] ?>">
+
+                            <div class="form-group">
+                                <label for="offered_salary">Oferowana pensja (PLN)</label>
+                                <input
+                                    id="offered_salary"
+                                    name="offered_salary"
+                                    type="number"
+                                    class="form-input"
+                                    min="0"
+                                    step="500"
+                                    value="<?= $suggestedSalary ?>"
+                                    required
+                                >
+                            </div>
+
+                            <div class="form-group">
+                                <label for="promise">Obietnica transferowa</label>
+                                <select id="promise" name="promise" class="form-input">
+                                    <option value="none">Brak dodatkowej obietnicy</option>
+                                    <option value="key_player">Kluczowy zawodnik (-5% oczekiwań)</option>
+                                    <option value="trophies">Walka o puchary (-10% oczekiwań)</option>
+                                </select>
+                            </div>
+
+                            <button type="submit" class="btn-primary">Zaproponuj kontrakt →</button>
+                        </form>
+                    <?php endif; ?>
+
                     <div class="inbox-detail-actions">
                         <form method="POST" action="/inbox/<?= (int) $selected['id'] ?>/delete">
                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
