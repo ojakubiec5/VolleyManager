@@ -273,7 +273,28 @@ $router->addRoute('POST', '/transfers/offer', fn(Request $r) => $transferControl
 $router->addRoute('POST', '/transfers/negotiate', fn(Request $r) => $transferController->negotiateContract($r));
 
 // Szczegóły klubu i skład (HTML)
-$router->addRoute('GET', '/clubs/{id:\d+}', fn(Request $r, array $p) => $clubController->show($r, $p));
+// Szczegóły klubu i skład (HTML) — izolowane per aktywna kariera
+$router->addRoute('GET', '/clubs/{id:\d+}', function(Request $request, array $params) use ($pdo, $clubRepository, $clubController, $getCareerClubData, $view): Response {
+    $careerId = isset($_SESSION['active_career_id']) ? (int) $_SESSION['active_career_id'] : 0;
+    if ($careerId <= 0) {
+        return $clubController->show($request, $params);
+    }
+
+    $clubId = (int) $params['id'];
+    $club = $clubRepository->findById($clubId);
+    if ($club === null) {
+        return Response::html('Klub nie istnieje.', 404);
+    }
+
+    $data = $getCareerClubData($pdo, $careerId, $clubId);
+    $club['budget'] = $data['budget'];
+
+    return Response::html($view->render('club/show', [
+        'title' => (string) $club['name'] . ' - VolleyManager',
+        'club' => $club,
+        'players' => $data['players'],
+    ]));
+});
 
 // Autoryzacja
 $router->addRoute('GET', '/login', fn(Request $r) => $authController->showLoginForm($r));
