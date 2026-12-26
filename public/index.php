@@ -272,7 +272,6 @@ $router->addRoute('GET', '/transfers', fn(Request $r) => $transferController->in
 $router->addRoute('POST', '/transfers/offer', fn(Request $r) => $transferController->makeOffer($r));
 $router->addRoute('POST', '/transfers/negotiate', fn(Request $r) => $transferController->negotiateContract($r));
 
-// Szczegóły klubu i skład (HTML)
 // Szczegóły klubu i skład (HTML) — izolowane per aktywna kariera
 $router->addRoute('GET', '/clubs/{id:\d+}', function(Request $request, array $params) use ($pdo, $clubRepository, $clubController, $getCareerClubData, $view): Response {
     $careerId = isset($_SESSION['active_career_id']) ? (int) $_SESSION['active_career_id'] : 0;
@@ -289,12 +288,29 @@ $router->addRoute('GET', '/clubs/{id:\d+}', function(Request $request, array $pa
     $data = $getCareerClubData($pdo, $careerId, $clubId);
     $club['budget'] = $data['budget'];
 
-    return Response::html($view->render('club/show', [
+    $playerObjects = array_map(
+        static fn(array $row) => new \App\Domain\Entity\Player(
+            (int) $row['id'],
+            $clubId,
+            (string) $row['first_name'],
+            (string) $row['last_name'],
+            (string) $row['position'],
+            (int) $row['attack_stat'],
+            (int) $row['block_stat'],
+            (int) $row['serve_stat'],
+            (int) $row['receive_stat'],
+            (int) $row['salary']
+        ),
+        $data['players']
+    );
+
+    return Response::html($view->render('clubs/show', [
         'title' => (string) $club['name'] . ' - VolleyManager',
         'club' => $club,
-        'players' => $data['players'],
+        'players' => $playerObjects,
     ]));
 });
+
 
 // Autoryzacja
 $router->addRoute('GET', '/login', fn(Request $r) => $authController->showLoginForm($r));
