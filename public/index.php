@@ -288,29 +288,12 @@ $router->addRoute('GET', '/clubs/{id:\d+}', function(Request $request, array $pa
     $data = $getCareerClubData($pdo, $careerId, $clubId);
     $club['budget'] = $data['budget'];
 
-    $playerObjects = array_map(
-        static fn(array $row) => new \App\Domain\Entity\Player(
-            (int) $row['id'],
-            $clubId,
-            (string) $row['first_name'],
-            (string) $row['last_name'],
-            (string) $row['position'],
-            (int) $row['attack_stat'],
-            (int) $row['block_stat'],
-            (int) $row['serve_stat'],
-            (int) $row['receive_stat'],
-            (int) $row['salary']
-        ),
-        $data['players']
-    );
-
     return Response::html($view->render('clubs/show', [
         'title' => (string) $club['name'] . ' - VolleyManager',
         'club' => $club,
-        'players' => $playerObjects,
+        'players' => $data['players'],
     ]));
 });
-
 
 // Autoryzacja
 $router->addRoute('GET', '/login', fn(Request $r) => $authController->showLoginForm($r));
