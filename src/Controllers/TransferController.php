@@ -288,8 +288,9 @@ class TransferController
     /** @param array<string, mixed> $row */
     private function calculateOverall(array $row): int
     {
-        return (int) round(((int) $row['attack_stat'] + (int) $row['block_stat'] + (int) $row['serve_stat'] + (int) $row['receive_stat']) / 4);
+        return \App\Domain\Service\PlayerOverallCalculator::calculate($row);
     }
+
 
     private function calculateMarketValue(int $ovr): int
     {

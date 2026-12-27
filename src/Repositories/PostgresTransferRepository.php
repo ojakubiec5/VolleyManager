@@ -21,6 +21,7 @@ class PostgresTransferRepository
     {
         $sql = 'SELECT p.id, p.first_name, p.last_name, p.position,
                        p.attack_stat, p.block_stat, p.serve_stat, p.receive_stat,
+                       p.setting_stat, p.defense_stat, p.technique_stars,
                        cpc.club_id, cpc.salary,
                        cl.name AS club_name,
                        COALESCE(ccb.reputation, cl.reputation) AS club_reputation
@@ -42,7 +43,7 @@ class PostgresTransferRepository
             $params['position'] = $position;
         }
 
-        $sql .= ' ORDER BY (p.attack_stat + p.block_stat + p.serve_stat + p.receive_stat) DESC, p.last_name ASC';
+        $sql .= ' ORDER BY p.last_name ASC';
 
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute($params);
@@ -56,6 +57,7 @@ class PostgresTransferRepository
         $stmt = $this->pdo->prepare(
             'SELECT p.id, p.first_name, p.last_name, p.position,
                     p.attack_stat, p.block_stat, p.serve_stat, p.receive_stat,
+                    p.setting_stat, p.defense_stat, p.technique_stars,
                     cpc.club_id, cpc.salary,
                     cl.name AS club_name,
                     COALESCE(ccb.reputation, cl.reputation) AS club_reputation
