@@ -21,13 +21,6 @@ INSERT INTO users (email, password_hash, role)
 VALUES ('admin@volleyball.pl', '$2y$12$eA.dEsu0d7vO2wGq7GfWkeaA0nK.d8YQyqX9vIqF3zJ3rR5kZ0fOe', 'ADMIN')
 ON CONFLICT (email) DO NOTHING;
 
-INSERT INTO clubs (name, budget) VALUES
-('Projekt Warszawa', 1200000),
-('Aluron CMC Warta Zawiercie', 1100000),
-('Jastrzębski Węgiel', 1500000),
-('ZAKSA Kędzierzyn-Koźle', 1000000)
-ON CONFLICT DO NOTHING;
-
 CREATE TABLE IF NOT EXISTS players (
     id SERIAL PRIMARY KEY,
     club_id INT REFERENCES clubs(id) ON DELETE RESTRICT,
@@ -78,25 +71,3 @@ LEFT JOIN matches m
     ON (m.home_club_id = c.id OR m.away_club_id = c.id) AND m.is_played = TRUE
 GROUP BY c.id, c.name, c.budget, c.points, c.sets_won, c.sets_lost
 ORDER BY c.points DESC, set_diff DESC, c.name ASC;
-
--- Przykładowi zawodnicy dla pierwszych dwóch klubów (id 1 i 2)
-INSERT INTO players (club_id, first_name, last_name, position, attack_stat, block_stat, serve_stat, receive_stat, salary) VALUES
-(1, 'Jan', 'Firlej', 'S', 65, 74, 78, 60, 25000),
-(1, 'Bartłomiej', 'Bołądź', 'OPP', 88, 80, 85, 55, 35000),
-(1, 'Artur', 'Szalpuk', 'OH', 85, 76, 82, 84, 32000),
-(1, 'Kevin', 'Tillie', 'OH', 80, 75, 77, 89, 30000),
-(1, 'Jakub', 'Kochanowski', 'MB', 86, 90, 87, 50, 38000),
-(1, 'Damian', 'Wojtaszek', 'L', 40, 45, 50, 92, 28000),
-
-(2, 'Miguel', 'Tavares', 'S', 68, 75, 84, 62, 30000),
-(2, 'Karol', 'Butryn', 'OPP', 89, 79, 88, 52, 36000),
-(2, 'Bartosz', 'Kwolek', 'OH', 84, 77, 85, 83, 33000),
-(2, 'Aaron', 'Russell', 'OH', 86, 78, 83, 81, 34000),
-(2, 'Mateusz', 'Bieniek', 'MB', 87, 89, 90, 50, 39000),
-(2, 'Luke', 'Perry', 'L', 42, 44, 52, 90, 27000)
-ON CONFLICT DO NOTHING;
-
--- Przykładowy mecz kolejki 1
-INSERT INTO matches (home_club_id, away_club_id, round, is_played)
-VALUES (1, 2, 1, FALSE)
-ON CONFLICT DO NOTHING;
